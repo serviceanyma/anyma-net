@@ -6,7 +6,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANYMA-NET</title>
-<script>const APP_VERSION = 'v189';</script>
+<script>const APP_VERSION = 'v190';</script>
 <!-- ANYMA Design System: colori, misure e componenti condivisi con Rapportini -->
 <link href="https://serviceanyma.github.io/anyma-ds/anyma-ds.css" rel="stylesheet">
 <style>
@@ -381,6 +381,26 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
    split-grid prende TUTTO lo spazio verticale residuo.
    Le singole colonne scorrono internamente con la rotella.
 */
+/* ── Rapportini & BO: grafico andamento ── */
+.ich{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);flex-shrink:0}
+.ich-h{display:flex;align-items:center;gap:8px;padding:8px 12px;flex-wrap:wrap}
+.ich-tog{background:transparent;border:none;color:var(--text3);cursor:pointer;padding:2px 4px;font-size:12px;line-height:1}
+.ich-arr{display:inline-block;transition:transform .15s}
+.ich.closed .ich-arr{transform:rotate(-90deg)}
+.ich-t{font-family:var(--cond,'Barlow Condensed',sans-serif);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text2);white-space:nowrap}
+.ich-t b{color:var(--brand-text,#e74c3c);letter-spacing:.5px}
+.ich-chips{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.ich-b{padding:0 12px 10px}
+.ich.closed .ich-b{display:none}
+.ich-c{position:relative;height:210px}
+.ich-msg{display:none;color:var(--text3);font-size:12px;text-align:center;padding:16px}
+.ichip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:20px;border:1px solid var(--border2);background:var(--bg3);color:var(--text3);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit}
+.ichip b{font-family:var(--cond,'Barlow Condensed',sans-serif);font-size:12px;font-weight:700;color:var(--text3)}
+.ichip i{width:8px;height:8px;border-radius:50%;background:var(--border2)}
+.ichip.on{color:var(--text);border-color:var(--c)}
+.ichip.on b{color:var(--c)}
+.ichip.on i{background:var(--c)}
+.ichip.mode.on{background:var(--cr-bg);border-color:var(--accent)}
 .split-grid{
   display:grid;
   grid-template-columns:270px 270px 1fr;
@@ -1078,6 +1098,21 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
   <div id="view-interventi" class="content-view">
     <div class="stats-grid" id="int-stats"></div>
     <div class="year-tabs" id="int-years"></div>
+    <!-- Andamento (dati dalla lista SharePoint AnymaRapportini, come la dashboard di Rapportini) -->
+    <div class="ich" id="int-chart-card">
+      <div class="ich-h">
+        <button class="ich-tog" type="button" onclick="intChartToggle()" title="Mostra / nascondi il grafico"><span class="ich-arr" id="int-chart-arr">▾</span></button>
+        <div class="ich-t" id="int-chart-title">Andamento mensile</div>
+        <div class="ich-chips" id="int-chart-chips"></div>
+        <button class="btn btn-sm" type="button" onclick="intChartLoad(true)" title="Ricarica i rapportini da SharePoint" style="margin-left:auto">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="11" height="11"><path d="M13.5 8A5.5 5.5 0 1 1 8 2.5M13.5 2.5v3.5h-3.5"/></svg>
+        </button>
+      </div>
+      <div class="ich-b" id="int-chart-body">
+        <div class="ich-c"><canvas id="int-chart"></canvas></div>
+        <div class="ich-msg" id="int-chart-msg"></div>
+      </div>
+    </div>
 
     <div class="toolbar">
       <input type="text" class="filter-input" id="int-search" placeholder="Cerca cliente..." oninput="renderInterventi()">
@@ -3546,7 +3581,7 @@ function showView(view) {
     const el=document.getElementById('view-interventi');
     el.style.display='flex'; el.classList.add('visible');
     if(state.interventi.length) renderInterventi();
-    else if(!state.serviceHandle) showToast('Carica prima la cartella Interventi da ⚙ Impostazioni.');
+    else { intChartRender(); if(!state.serviceHandle) showToast('Cartella Interventi non attiva: il grafico usa i dati SharePoint, l\'elenco PDF richiede la cartella.'); }
     return;
   }
   const admViews=['preventivi','ordini-f','ordini-a','conferme','ddt','fatture','notecredito'];
@@ -3815,9 +3850,157 @@ async function openIntPreview(i) {
   }
 }
 
-function renderIntCharts(filtered){
-  // grafici rimossi in v117
+/* ======================================
+   RAPPORTINI & BO — grafico andamento
+   Stessa logica della dashboard di Rapportini, dati dalla lista SP AnymaRapportini
+====================================== */
+var _intRT = { list:null, loading:false, err:'', chart:null };
+function intFmtHM(v){ v=Math.max(0,+v||0); var h=Math.floor(v), m=Math.round((v-h)*60); if(m===60){h++;m=0;} return h+':'+String(m).padStart(2,'0'); }
+function intNorm(s){ return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,''); }
+function intDurMin(s){
+  var d=parseFloat(s.durata)||0;
+  if(!d&&s.inizio&&s.fine){ try{ var a=s.inizio.split(':'),b=s.fine.split(':'); var mi=+a[0]*60+(+a[1]||0), mf=+b[0]*60+(+b[1]||0); if(mf<mi) mf+=1440; d=mf-mi; }catch(e){} }
+  return d;
 }
+// Converte un elemento SP come fa Rapportini (spItemToRT), solo i dati che servono al grafico
+function intSpToRT(it){
+  var f=it.fields||{};
+  var giornate=[]; try{ if(f.GiornateJSON) giornate=JSON.parse(f.GiornateJSON)||[]; }catch(e){}
+  if(!giornate.length){
+    var ore=parseFloat(f.OreLavoro||0);
+    if(ore||parseInt(f.KMTotali||0)) giornate=[{data:(f.DataIntervento||'').split('T')[0],oreLav:ore,oreViag:parseFloat(f.OreViaggio||0)}];
+  }
+  var sess=[]; try{ var raw=JSON.parse(f.SessioniJSON||'null');
+    if(Array.isArray(raw)) sess=raw;
+    else if(raw){ sess=raw.sessioni||[]; if(!sess.length&&Array.isArray(raw.giornate)) raw.giornate.forEach(function(g){ (g.sessioni||[]).forEach(function(s){ sess.push(s); }); }); }
+  }catch(e){}
+  var tipo=f.Tipo0||f.Tipo||'', ts=f.TipoServizio||'Standard';
+  var isTel=tipo==='Assistenza Telefonica'||ts==='Telefonica', isTA=tipo==='Teleassistenza';
+  var oreTA=0;
+  if(isTA){ oreTA=sess.length?sess.reduce(function(s,x){return s+intDurMin(x);},0)/60:0; if(!oreTA) oreTA=parseFloat(f.OreLavoro||0); }
+  return {
+    cliente:f.Cliente||'', data:(f.DataIntervento||'').split('T')[0]||(giornate[0]&&giornate[0].data)||(it.createdDateTime||'').substring(0,10),
+    isTel:isTel, isTA:isTA, giornate:giornate, oreTA:oreTA, minTel:isTel?parseInt(f.MinutiUsati||0):0,
+    pre:f.Preliminare===true||f.Preliminare==='true'
+  };
+}
+async function intChartLoad(force){
+  if(_intRT.loading) return;
+  if(_intRT.list && !force){ intChartRender(); return; }
+  var listId=getSpRappId();
+  if(!listId){ _intRT.err='Configura il GUID della lista AnymaRapportini in Impostazioni per vedere il grafico.'; intChartRender(); return; }
+  _intRT.loading=true; _intRT.err=''; intChartRender();
+  try{
+    var tok=await anGetToken(); if(!tok) throw new Error('accesso Microsoft non disponibile');
+    var url=GRAPH_BASE+'/sites/'+SP_SERVICE_SITE_ID+'/lists/'+listId+'/items?$expand=fields&$top=999', out=[];
+    while(url){
+      var r=await fetch(url,{headers:{'Authorization':'Bearer '+tok,'Accept':'application/json'}});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      var d=await r.json();
+      (d.value||[]).forEach(function(it){ out.push(intSpToRT(it)); });
+      url=d['@odata.nextLink']||null;
+    }
+    _intRT.list=out.filter(function(x){ return !x.pre; });
+  }catch(e){ _intRT.err='Rapportini non caricati da SharePoint: '+e.message; }
+  _intRT.loading=false;
+  intChartRender();
+}
+function intChartTutti(){
+  state.intSelected=null;
+  var e=document.getElementById('int-detail-empty'), c=document.getElementById('int-detail-content');
+  if(e) e.style.display='flex'; if(c) c.style.display='none';
+  if(typeof renderIntPreviewEmpty==='function') renderIntPreviewEmpty();
+  renderInterventi();
+}
+function intChartToggle(){
+  var c=document.getElementById('int-chart-card'); if(!c) return;
+  var closed=!c.classList.contains('closed'); c.classList.toggle('closed',closed);
+  try{ localStorage.setItem('anyma_int_chart_closed',closed?'1':'0'); }catch(e){}
+  if(!closed) intChartRender();
+}
+function intChartSerie(k){
+  var sel; try{ sel=JSON.parse(localStorage.getItem('anyma_int_serie')||'null'); }catch(e){}
+  if(!Array.isArray(sel)||!sel.length) sel=['loco','viag','ta','tel','rt'];
+  sel=sel.indexOf(k)>=0?sel.filter(function(x){return x!==k;}):sel.concat(k);
+  if(!sel.length) sel=[k];
+  try{ localStorage.setItem('anyma_int_serie',JSON.stringify(sel)); }catch(e){}
+  intChartRender();
+}
+function intChartMode(m){ try{ localStorage.setItem('anyma_int_mode',m); }catch(e){} intChartRender(); }
+function intChartRender(){
+  var card=document.getElementById('int-chart-card'); if(!card) return;
+  if(!card.dataset.init){ card.dataset.init='1'; try{ if(localStorage.getItem('anyma_int_chart_closed')==='1') card.classList.add('closed'); }catch(e){} }
+  var msg=document.getElementById('int-chart-msg'), cv=document.getElementById('int-chart'), chips=document.getElementById('int-chart-chips'), tit=document.getElementById('int-chart-title');
+  var show=function(t){ if(msg){ msg.textContent=t; msg.style.display=t?'block':'none'; } if(cv) cv.parentNode.style.display=t?'none':''; };
+  var tuttiAnni=(state.intYear||'all')==='all';
+  var cliSel=state.intSelected||'';
+  if(tit) tit.innerHTML=(tuttiAnni?'Andamento per anno':'Andamento mensile '+state.intYear)+(cliSel?' — <b>'+String(cliSel).replace(/[&<>]/g,'')+'</b> <button type="button" class="ichip" style="margin-left:4px;letter-spacing:0;text-transform:none" onclick="intChartTutti()">✕ Tutti i clienti</button>':'');
+  if(_intRT.chart){ try{ _intRT.chart.destroy(); }catch(e){} _intRT.chart=null; }
+  if(_intRT.loading){ if(chips) chips.innerHTML=''; show('Caricamento rapportini da SharePoint…'); return; }
+  if(_intRT.err){ if(chips) chips.innerHTML=''; show(_intRT.err); return; }
+  if(!_intRT.list){ intChartLoad(false); return; }
+  if(card.classList.contains('closed')) return;
+  if(typeof Chart==='undefined'){ show('Libreria grafici non disponibile'); return; }
+  // filtri: cliente selezionato (nome cartella ↔ nome su SharePoint) e anno
+  var list=_intRT.list;
+  if(cliSel){ var n=intNorm(cliSel); list=list.filter(function(r){ var c=intNorm(r.cliente); return c===n || (n.length>=4 && (c.indexOf(n)===0||n.indexOf(c)===0) && c.length>=4); }); }
+  var MESI=['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+  var ANNI=tuttiAnni?Array.from(new Set(list.map(function(r){return (r.data||'').substring(0,4);}).filter(Boolean))).sort():[];
+  var LAB=tuttiAnni?ANNI:MESI, z=function(){ return new Array(LAB.length).fill(0); };
+  var M={rt:z(),loco:z(),viag:z(),ta:z(),tel:z()};
+  list.forEach(function(r){
+    var d=r.data; if(!d) return; var m;
+    if(tuttiAnni){ m=ANNI.indexOf(d.substring(0,4)); if(m<0) return; }
+    else { if(d.substring(0,4)!==String(state.intYear)) return; m=parseInt(d.substring(5,7),10)-1; if(m<0||m>11) return; }
+    M.rt[m]++;
+    if(r.isTel){ M.tel[m]+=r.minTel/60; return; }
+    if(r.isTA){ M.ta[m]+=r.oreTA; return; }
+    (r.giornate||[]).forEach(function(g){ M.loco[m]+=parseFloat(g.oreLav||0); M.viag[m]+=parseFloat(g.oreViag||0); });
+  });
+  var cs=getComputedStyle(document.documentElement), col=function(v,f){ return (cs.getPropertyValue(v)||'').trim()||f; };
+  var SERIE=[
+    {k:'loco',l:'Ore lavoro',c:col('--success','#3ecf8e')},
+    {k:'viag',l:'Ore viaggio',c:col('--chart-travel','#a78bfa')},
+    {k:'ta',l:'Ore teleassistenza',c:col('--service-ta','#06b6d4')},
+    {k:'tel',l:'Ore telefonica',c:col('--service-tel','#f97316')},
+    {k:'rt',l:'N. rapportini',c:col('--brand','#c0392b')}
+  ];
+  var sel; try{ sel=JSON.parse(localStorage.getItem('anyma_int_serie')||'null'); }catch(e){}
+  if(!Array.isArray(sel)||!sel.length) sel=['loco','viag','ta','tel','rt'];
+  var mode='stack'; try{ mode=localStorage.getItem('anyma_int_mode')||'stack'; }catch(e){}
+  var tot=function(k){ return M[k].reduce(function(a,b){return a+b;},0); };
+  if(chips) chips.innerHTML=SERIE.map(function(s){
+      var on=sel.indexOf(s.k)>=0, t=s.k==='rt'?tot('rt'):intFmtHM(tot(s.k))+' h';
+      return '<button type="button" class="ichip'+(on?' on':'')+'" style="--c:'+s.c+'" onclick="intChartSerie(\''+s.k+'\')"><i></i>'+s.l+' <b>'+t+'</b></button>';
+    }).join('')+
+    '<button type="button" class="ichip mode'+(mode==='stack'?' on':'')+'" style="margin-left:6px" onclick="intChartMode(\'stack\')">Barre</button>'+
+    '<button type="button" class="ichip mode'+(mode==='line'?' on':'')+'" onclick="intChartMode(\'line\')">Linee</button>';
+  if(M.rt.every(function(v){return v===0;})){ show(cliSel?'Nessun rapportino su SharePoint per questo cliente nel periodo':'Nessun rapportino nel periodo'); return; }
+  show('');
+  var cTx=col('--ink-3','#9a8878'), cGrid='rgba(255,255,255,.06)';
+  var ds=SERIE.filter(function(s){return sel.indexOf(s.k)>=0;}).map(function(s){
+    var data=M[s.k].map(function(v){return +v.toFixed(2);});
+    if(s.k==='rt') return {type:'line',label:s.l,data:data,borderColor:s.c,backgroundColor:s.c,borderDash:[4,3],pointRadius:3,yAxisID:'y1',order:0,cubicInterpolationMode:'monotone'};
+    return mode==='line'
+      ? {type:'line',label:s.l,data:data,borderColor:s.c,backgroundColor:s.c,pointRadius:3,yAxisID:'y',order:1,cubicInterpolationMode:'monotone'}
+      : {type:'bar',label:s.l,data:data,backgroundColor:s.c,borderRadius:3,yAxisID:'y',stack:'ore',order:2};
+  });
+  var hasRT=sel.indexOf('rt')>=0, hasOre=sel.some(function(k){return k!=='rt';});
+  _intRT.chart=new Chart(cv,{
+    data:{labels:LAB,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},
+        tooltip:{callbacks:{label:function(c){ return ' '+c.dataset.label+': '+(c.dataset.yAxisID==='y1'?c.parsed.y:intFmtHM(c.parsed.y)+' h'); },
+          footer:function(items){ var s=items.filter(function(i){return i.dataset.yAxisID==='y';}).reduce(function(a,i){return a+i.parsed.y;},0); return s?'Totale ore: '+intFmtHM(s):''; }}}},
+      scales:{
+        x:{stacked:mode==='stack',ticks:{color:cTx,font:{size:10}},grid:{display:false}},
+        y:{display:hasOre,stacked:mode==='stack',position:'left',beginAtZero:true,ticks:{color:cTx,font:{size:10}},grid:{color:cGrid},title:{display:true,text:'Ore',color:cTx,font:{size:10}}},
+        y1:{display:hasRT,position:'right',beginAtZero:true,ticks:{color:cTx,font:{size:10},precision:0},grid:{display:false},title:{display:true,text:'RT',color:cTx,font:{size:10}}}
+      }}
+  });
+}
+
+function renderIntCharts(filtered){ intChartRender(); }
 
 /* ======================================
    ADMIN RENDER
