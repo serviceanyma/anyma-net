@@ -6,7 +6,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANYMA-NET</title>
-<script>const APP_VERSION = 'v190';</script>
+<script>const APP_VERSION = 'v191';</script>
 <!-- ANYMA Design System: colori, misure e componenti condivisi con Rapportini -->
 <link href="https://serviceanyma.github.io/anyma-ds/anyma-ds.css" rel="stylesheet">
 <style>
@@ -2199,7 +2199,9 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
       .cc-cli-n{font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       .cc-tags{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
       .cc-tag{font-size:9px;font-weight:700;letter-spacing:.4px;padding:1px 6px;border-radius:20px;border:1px solid}
-      .cc-head{padding:2px 0 4px}
+      .cc-head{padding:2px 0 4px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+      .cc-del{color:var(--red)!important;border-color:color-mix(in srgb,var(--red) 40%,transparent)!important}
+      .cc-del:hover{background:color-mix(in srgb,var(--red) 14%,transparent)!important}
       .cc-head-l{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--text3)}
       .cc-head-n{font-size:22px;font-weight:700;color:var(--text);margin:2px 0}
       .cc-head-s{font-size:12px;color:var(--text2)}
@@ -2224,7 +2226,7 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
       .cc-sto-t{font-family:var(--cond);font-size:11px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--text2);margin-bottom:8px;display:flex;align-items:center;gap:8px}
       .cc-sto-t::after{content:'';flex:1;height:1px;background:var(--border2)}
       .cc-sto-tbl{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-md,10px);overflow:hidden}
-      .cc-sto-r{display:grid;grid-template-columns:1.1fr 1.2fr .8fr 1.8fr .8fr .8fr .8fr 90px;gap:8px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text)}
+      .cc-sto-r{display:grid;grid-template-columns:1.1fr 1.2fr .8fr 1.8fr .8fr .8fr .8fr 150px;gap:8px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text)}
       .cc-sto-r:last-child{border-bottom:none}
       .cc-sto-r.h{font-size:9.5px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--text3);background:var(--bg)}
       .rn-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm,7px);padding:12px 14px}
@@ -9273,7 +9275,8 @@ function renderContrDettaglio(nome) {
   var pk=contratti.filter(contrHasPack).length;
   var det = document.getElementById('contr-detail');
   var head='<div class="cc-head"><div><div class="cc-head-l">Cliente</div><div class="cc-head-n">'+escHtml(nome)+'</div>'+
-    '<div class="cc-head-s">'+(pk?pk+(pk===1?' pacchetto attivo':' pacchetti attivi'):'solo interventi a consumo (Spot)')+(storico.length?' · '+storico.length+(storico.length===1?' contratto chiuso':' contratti chiusi'):'')+'</div></div></div>';
+    '<div class="cc-head-s">'+(pk?pk+(pk===1?' pacchetto attivo':' pacchetti attivi'):'solo interventi a consumo (Spot)')+(storico.length?' · '+storico.length+(storico.length===1?' contratto chiuso':' contratti chiusi'):'')+'</div></div>'+
+    '<button class="btn btn-primary" data-n="'+escHtml(nome)+'" onclick="openNuovoContr(this.dataset.n)">+ Nuovo contratto</button></div>';
   var cards = contratti.map(function(c){
     var col = CONTR_TIPO_COLORS[c.tipo]||'var(--text)';
     var spot = c.pacchetto==='Spot', g=contrGiorniScad(c);
@@ -9305,6 +9308,7 @@ function renderContrDettaglio(nome) {
       '<div class="cc-act">' +
         '<button class="btn btn-sm" onclick="openContrForm(\''+c._spId+'\')">✎ Modifica</button>' +
         '<button class="btn btn-sm" data-n="'+escHtml(nome)+'" onclick="openResoconto(this.dataset.n,\''+c.tipo+'\')">Resoconto</button>' +
+        '<button class="btn btn-sm cc-del" title="Elimina il contratto da SharePoint" onclick="eliminaContr(\''+c._spId+'\')">Elimina</button>' +
         '<button class="btn btn-sm btn-primary" style="margin-left:auto" onclick="openRinnovoContr(\''+c._spId+'\',false)">Chiudi / rinnova</button>' +
       '</div></div>';
   }).join('');
@@ -9322,7 +9326,8 @@ function renderContrDettaglio(nome) {
           '<div>'+(contrHasSaldo(c)?contrFmtVal(c,contrDimPacchetto(c)):'—')+'</div>' +
           '<div id="cc-st-u-'+c._spId+'">'+(contrHasSaldo(c)?'…':'—')+'</div>' +
           '<div id="cc-st-r-'+c._spId+'" style="font-weight:700">'+(contrHasSaldo(c)?'…':'—')+'</div>' +
-          '<div style="text-align:right"><button class="btn btn-sm" data-n="'+escHtml(nome)+'" onclick="openResoconto(this.dataset.n,\''+c.tipo+'\',\''+c._spId+'\')">Sessioni</button></div>' +
+          '<div style="text-align:right;display:flex;gap:6px;justify-content:flex-end"><button class="btn btn-sm" data-n="'+escHtml(nome)+'" onclick="openResoconto(this.dataset.n,\''+c.tipo+'\',\''+c._spId+'\')">Sessioni</button>' +
+          '<button class="btn btn-sm cc-del" title="Elimina il contratto da SharePoint" onclick="eliminaContr(\''+c._spId+'\')">Elimina</button></div>' +
         '</div>';
       }).join('') + '</div></div>';
   }
@@ -9352,11 +9357,50 @@ function renderContrDettaglio(nome) {
 }
 
 // ── Chiusura e rinnovo di un contratto (lo storico resta su SharePoint con Attivo = No) ──
-var _rinnovoId = null;
+var _rinnovoId = null, _rinnovoNuovo = null;
+// contratto su cui lavora la finestra: esistente, oppure "virtuale" per un nuovo contratto
+function rnContr(){
+  if(_rinnovoNuovo){ var t=document.getElementById('rn-tipo'); return {cliente:_rinnovoNuovo, tipo:t?t.value:'On-Site', pacchetto:'Spot', _nuovo:true}; }
+  return _contrData.find(function(x){return x._spId===_rinnovoId;});
+}
+function openNuovoContr(nome){ openRinnovoContr(null, true, nome); }
+function rnTipoChange(){
+  var c=rnContr(); if(!c) return;
+  var pacs = c.tipo==='On-Site' ? ['Base','Standard'] : ['Base','Standard','Premium'];
+  document.getElementById('rn-pac').innerHTML=pacs.map(function(p){return '<option>'+p+'</option>';}).join('');
+  document.getElementById('rn-pac').value='Base';
+  document.getElementById('rn-q-lbl').textContent = c.tipo==='Telefonica' ? 'Minuti acquistati' : 'Ore acquistate';
+  document.getElementById('rn-qta').value='';
+  rnPacDefault();
+  var attivo=_contrData.find(function(x){return x.cliente===c.cliente&&x.tipo===c.tipo&&x.attivo&&x.pacchetto!=='Spot';});
+  var w=document.getElementById('rn-tipo-warn');
+  w.style.display=attivo?'block':'none';
+  if(attivo) w.textContent='C\'è già un pacchetto '+c.tipo+' attivo ('+attivo.pacchetto+(attivo.numContratto?' · '+attivo.numContratto:'')+'): usa "Chiudi / rinnova" sulla sua scheda, oppure eliminalo.';
+  document.getElementById('rn-tit').textContent=c.tipo+' — nuovo contratto';
+}
+// Eliminazione definitiva (per contratti creati per errore e mai usati). I rapportini non vengono toccati.
+async function eliminaContr(spId){
+  var c=_contrData.find(function(x){return x._spId===spId;}); if(!c) return;
+  var desc=c.tipo+' '+c.pacchetto+(c.numContratto?' · '+c.numContratto:'')+'\n'+(c.dataInizio?fmtDate(c.dataInizio):'—')+' → '+(c.dataFine?fmtDate(c.dataFine):'—');
+  if(!confirm('Eliminare definitivamente questo contratto di '+c.cliente+'?\n\n'+desc+'\n\nSparisce anche dallo storico. I rapportini non vengono modificati.')) return;
+  try{
+    var tok=await anGetToken(); if(!tok) throw new Error('Token scaduto');
+    var listId=decodeURIComponent(getSpContrId()).replace(/[{}]/g,'');
+    var r=await fetch(GRAPH_BASE+'/sites/'+SP_SERVICE_SITE_ID+'/lists/'+listId+'/items/'+spId,{method:'DELETE',headers:{'Authorization':'Bearer '+tok}});
+    if(!r.ok && r.status!==404) throw new Error('HTTP '+r.status);
+    showToast('Contratto eliminato');
+    _contrConsumoCache={};
+    var sel=_contrSelCliente;
+    await loadContratti();
+    if(sel) selectContrCliente(sel);
+  }catch(x){ alert('Eliminazione non riuscita: '+x.message); }
+}
 function contrAddDays(d, n){ var p=d.split('-'), x=new Date(+p[0],+p[1]-1,+p[2]); x.setDate(x.getDate()+n); return x.toLocaleDateString('sv-SE'); }
 function contrAddMonths(d, n){ var p=d.split('-'), x=new Date(+p[0],+p[1]-1+n,+p[2]); x.setDate(x.getDate()-1); return x.toLocaleDateString('sv-SE'); }
-function openRinnovoContr(spId, daSpot){
-  var c=_contrData.find(function(x){return x._spId===spId;}); if(!c) return;
+function openRinnovoContr(spId, daSpot, nuovoCli){
+  _rinnovoNuovo = spId ? null : (nuovoCli||null);
+  var c = spId ? _contrData.find(function(x){return x._spId===spId;}) : {cliente:nuovoCli, tipo:'On-Site', pacchetto:'Spot', _nuovo:true};
+  if(!c || (!spId && !nuovoCli)) return;
   _rinnovoId=spId;
   var ov=document.getElementById('rinnovoOverlay');
   if(!ov){
@@ -9372,6 +9416,8 @@ function openRinnovoContr(spId, daSpot){
           '<div style="font-size:11px;color:var(--text3);margin-top:6px">Il contratto resta nello storico con le sue sessioni. Il residuo resta sul contratto chiuso: se va riportato, sommalo alla quantità del nuovo.</div></div>'+
         '<div class="rn-box"><label style="display:flex;gap:8px;align-items:center;font-size:12.5px;font-weight:700;color:var(--text);cursor:pointer"><input type="checkbox" id="rn-nuovo" checked onchange="rnToggleNuovo()"> <span id="rn-nuovo-lbl">2 · Crea il nuovo contratto</span></label>'+
           '<div id="rn-nuovo-box" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">'+
+            '<div id="rn-tipo-wrap" style="grid-column:1/-1"><label class="rn-l">Tipo contratto</label><select id="rn-tipo" class="sel rn-in" onchange="rnTipoChange()"><option>On-Site</option><option>Teleassistenza</option><option>Telefonica</option></select>'+
+              '<div id="rn-tipo-warn" style="display:none;color:var(--amber);font-size:11.5px;margin-top:6px"></div></div>'+
             '<div><label class="rn-l">Pacchetto</label><select id="rn-pac" class="sel rn-in" onchange="rnPacDefault()"></select></div>'+
             '<div><label class="rn-l" id="rn-q-lbl">Ore acquistate</label><input type="number" min="0" step="0.5" id="rn-qta" class="filter-input rn-in"></div>'+
             '<div><label class="rn-l">Data inizio</label><input type="date" id="rn-inizio" class="filter-input rn-in"></div>'+
@@ -9390,7 +9436,9 @@ function openRinnovoContr(spId, daSpot){
   var oggi=new Date().toLocaleDateString('sv-SE');
   var chi = c.dataFine && c.dataFine<oggi ? c.dataFine : oggi;
   document.getElementById('rn-sub').textContent=c.cliente;
-  document.getElementById('rn-tit').textContent=c.tipo+(daSpot?' — nuovo pacchetto':' — chiudi e rinnova');
+  document.getElementById('rn-tit').textContent=c.tipo+(c._nuovo?' — nuovo contratto':(daSpot?' — nuovo pacchetto':' — chiudi e rinnova'));
+  document.getElementById('rn-tipo-wrap').style.display=c._nuovo?'':'none';
+  document.getElementById('rn-tipo-warn').style.display='none';
   document.getElementById('rn-box-chiudi').style.display=daSpot?'none':'';
   document.getElementById('rn-attuale').innerHTML=escHtml(c.pacchetto)+(c.numContratto?' · '+escHtml(c.numContratto):'')+' · dal '+(c.dataInizio?fmtDate(c.dataInizio):'—')+(c.dataFine?' al '+fmtDate(c.dataFine):'');
   document.getElementById('rn-chiusura').value=chi;
@@ -9406,15 +9454,22 @@ function openRinnovoContr(spId, daSpot){
   document.getElementById('rn-nuovo').checked=true; document.getElementById('rn-nuovo').disabled=!!daSpot;
   document.getElementById('rn-err').style.display='none';
   rnToggleNuovo(); rnSyncDate(daSpot?oggi:null);
+  if(c._nuovo){
+    // propone il primo tipo senza pacchetto attivo (On-Site per primo)
+    var libero=['On-Site','Teleassistenza','Telefonica'].find(function(t){return !_contrData.some(function(x){return x.cliente===c.cliente&&x.tipo===t&&x.attivo&&x.pacchetto!=='Spot';});})||'On-Site';
+    document.getElementById('rn-tipo').value=libero; rnTipoChange();
+  }
   ov.classList.remove('hidden');
 }
 function rnToggleNuovo(){
   var on=document.getElementById('rn-nuovo').checked;
   document.getElementById('rn-nuovo-box').style.display=on?'grid':'none';
   document.getElementById('rn-nuovo-lbl').textContent = on ? '2 · Crea il nuovo contratto' : '2 · Nessun nuovo pacchetto (il cliente torna a Spot)';
+  document.getElementById('rn-nuovo').style.display = _rinnovoNuovo ? 'none' : '';
+  if(_rinnovoNuovo) document.getElementById('rn-nuovo-lbl').textContent='Dati del nuovo contratto';
 }
 function rnPacDefault(){
-  var c=_contrData.find(function(x){return x._spId===_rinnovoId;}); if(!c) return;
+  var c=rnContr(); if(!c) return;
   var d=getContrDefault(c.tipo, document.getElementById('rn-pac').value)||{};
   var q = c.tipo==='Telefonica' ? d.saldoMinuti : d.saldoOre;
   if(q) document.getElementById('rn-qta').value=q;
@@ -9427,8 +9482,16 @@ function rnSyncDate(inizio){
   if(m) document.getElementById('rn-fine').value=contrAddMonths(ini,m);
 }
 async function salvaRinnovoContr(){
-  var c=_contrData.find(function(x){return x._spId===_rinnovoId;}); if(!c) return;
+  var c=rnContr(); if(!c) return;
   var daSpot=c.pacchetto==='Spot';
+  if(c._nuovo){
+    if(_contrData.some(function(x){return x.cliente===c.cliente&&x.tipo===c.tipo&&x.attivo&&x.pacchetto!=='Spot';})){
+      var er0=document.getElementById('rn-err'); er0.textContent='Esiste già un pacchetto '+c.tipo+' attivo per questo cliente.'; er0.style.display='block'; return;
+    }
+    // se c'è uno Spot attivo dello stesso tipo, il nuovo pacchetto lo sostituisce
+    var sp=_contrData.find(function(x){return x.cliente===c.cliente&&x.tipo===c.tipo&&x.attivo&&x.pacchetto==='Spot';});
+    if(sp) c._spId=sp._spId;
+  }
   var err=document.getElementById('rn-err'), btn=document.getElementById('rn-save');
   var chi=document.getElementById('rn-chiusura').value, nuovo=document.getElementById('rn-nuovo').checked;
   var pac=document.getElementById('rn-pac').value, qta=parseFloat(document.getElementById('rn-qta').value);
@@ -9461,10 +9524,10 @@ async function salvaRinnovoContr(){
     if(!r1.ok){ var t=await r1.text().catch(function(){return '';}); var m='HTTP '+r1.status; try{m=JSON.parse(t).error.message||m;}catch(x){} throw new Error('creazione nuovo contratto: '+m); }
     // 2. archivia il vecchio: Attivo = No (lo Spot da cui si parte non serve nello storico)
     var old = daSpot ? {Attivo:false} : {Attivo:false, DataFine:chi+'T12:00:00Z'};
-    var r2=await fetch(base+'/'+c._spId+'/fields',{method:'PATCH',headers:H,body:JSON.stringify(old)});
+    var r2 = c._spId ? await fetch(base+'/'+c._spId+'/fields',{method:'PATCH',headers:H,body:JSON.stringify(old)}) : {ok:true};
     if(!r2.ok) throw new Error('il nuovo contratto è stato creato, ma la chiusura del precedente non è riuscita (HTTP '+r2.status+'): disattivalo da SharePoint');
     document.getElementById('rinnovoOverlay').classList.add('hidden');
-    showToast(daSpot?'Pacchetto attivato':'Contratto chiuso'+(nuovo?' e rinnovato':''));
+    showToast(c._nuovo?'Contratto creato':(daSpot?'Pacchetto attivato':'Contratto chiuso'+(nuovo?' e rinnovato':'')));
     _contrConsumoCache={};
     var sel=_contrSelCliente;
     await loadContratti();
