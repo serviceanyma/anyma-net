@@ -6,7 +6,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANYMA-NET</title>
-<script>const APP_VERSION = 'v191';</script>
+<script>const APP_VERSION = 'v192';</script>
 <!-- ANYMA Design System: colori, misure e componenti condivisi con Rapportini -->
 <link href="https://serviceanyma.github.io/anyma-ds/anyma-ds.css" rel="stylesheet">
 <style>
@@ -2233,6 +2233,30 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
       .rn-box-t{font-size:12.5px;font-weight:700;color:var(--text);margin-bottom:6px}
       .rn-l{display:block;font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--text3);margin-bottom:5px}
       .rn-in{width:100%;max-width:none;box-sizing:border-box}
+      .os-x{border:1px solid var(--border);border-radius:var(--radius-sm,7px);background:var(--bg2);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+      .os-x-t{font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--text2);display:flex;align-items:center;gap:8px}
+      .os-x-t em{font-style:normal;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text3)}
+      .os-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+      .os-chk{display:flex;flex-wrap:wrap;gap:6px}
+      .os-chk label{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text);border:1px solid var(--border);border-radius:99px;padding:4px 10px;cursor:pointer;background:var(--bg)}
+      .os-chk label:has(input:checked){border-color:var(--green);color:var(--green)}
+      .os-chk input{accent-color:var(--green);margin:0}
+      .os-x details summary{cursor:pointer;font-size:11.5px;color:var(--text2);font-weight:700;list-style:none}
+      .os-x details summary::before{content:"▸ ";color:var(--text3)}
+      .os-x details[open] summary::before{content:"▾ "}
+      .os-x details > div{margin-top:10px}
+      .os-auto{font-size:11.5px;color:var(--text3);padding-top:22px}
+      .os-auto b{color:var(--text);font-family:var(--mono)}
+      .cc-diag{display:flex;flex-direction:column;gap:5px;border-top:1px solid var(--border);padding-top:10px}
+      .cc-diag-r{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--text2)}
+      .cc-diag-r b{color:var(--text);font-family:var(--mono);font-weight:600}
+      .cc-flag{font-size:11.5px;padding:5px 9px;border-radius:6px;border:1px solid}
+      .cc-flag.w{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 40%,transparent);background:color-mix(in srgb,var(--amber) 8%,transparent)}
+      .cc-flag.r{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent);background:color-mix(in srgb,var(--red) 8%,transparent)}
+      .cc-flag.ok{color:var(--green);border-color:color-mix(in srgb,var(--green) 40%,transparent);background:color-mix(in srgb,var(--green) 8%,transparent)}
+      .cc-inc{display:flex;flex-wrap:wrap;gap:4px}
+      .cc-inc span{font-size:10.5px;padding:2px 7px;border-radius:99px;border:1px solid var(--border);color:var(--text2)}
+      .cc-inc span.no{opacity:.45;text-decoration:line-through}
       #contrFormOverlay .filter-input,#contrFormOverlay .sel{max-width:none}
       @media(max-width:1300px){.cc-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
     </style>
@@ -2360,7 +2384,7 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
 
   <!-- MODALE MODIFICA CONTRATTO -->
   <div class="proj-modal-overlay hidden" id="contrFormOverlay" onclick="if(event.target===this)this.classList.add('hidden')">
-    <div class="proj-modal" style="max-width:480px" onclick="event.stopPropagation()">
+    <div class="proj-modal" style="max-width:620px;width:94vw;max-height:92vh;overflow:auto" onclick="event.stopPropagation()">
       <div class="pm-hdr">
         <div>
           <div class="pm-client" id="cf-subtitle">Modifica contratto</div>
@@ -2416,6 +2440,7 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
           <label class="an-lbl" style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);display:block;margin-bottom:5px">Note</label>
           <input id="cf-note" class="filter-input" style="width:100%" placeholder="Note contratto">
         </div>
+        <div id="cf-os-extra"></div>
         <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
           <button class="btn" onclick="document.getElementById('contrFormOverlay').classList.add('hidden')">Annulla</button>
           <button class="btn btn-primary" id="cf-save-btn" onclick="saveContrForm()">
@@ -9028,9 +9053,10 @@ async function loadContratti() {
     var headers = {'Authorization':'Bearer '+tok,'Accept':'application/json'};
     // AnymaContratti è su /sites/SERVICE - usa siteId fisso
     _contrListId = listId;
-    var url = GRAPH_BASE+'/sites/'+SP_SERVICE_SITE_ID+'/lists/'+listId+
-      '/items?expand=fields(select=Title,TipoContratto,Pacchetto,SaldoMinuti,SaldoOre,DataInizio,DataFine,NumContratto,Attivo,Note)&$top=500';
-    var resp = await fetch(url,{headers});
+    var urlB = GRAPH_BASE+'/sites/'+SP_SERVICE_SITE_ID+'/lists/'+listId+
+      '/items?expand=fields(select=Title,TipoContratto,Pacchetto,SaldoMinuti,SaldoOre,DataInizio,DataFine,NumContratto,Attivo,Note';
+    var resp = await fetch(urlB+',DatiJSON)&$top=500',{headers});
+    if(resp.status===400) resp = await fetch(urlB+')&$top=500',{headers}); // colonna DatiJSON non ancora creata
     if(!resp.ok) throw new Error('HTTP '+resp.status);
     var data = await resp.json();
     _contrData = (data.value||[]).map(function(i){
@@ -9046,7 +9072,8 @@ async function loadContratti() {
         dataFine:    f.DataFine   ? new Date(f.DataFine).toLocaleDateString('sv-SE')   : '',
         numContratto:f.NumContratto||'',
         attivo:      f.Attivo!==false && f.Attivo!=='false',
-        note:        f.Note||''
+        note:        f.Note||'',
+        dati:        (function(){ try{ return JSON.parse(f.DatiJSON||'{}')||{}; }catch(e){ return {}; } })()
       };
     });
     document.getElementById('cnt-contratti').textContent = _contrData.length;
@@ -9305,6 +9332,7 @@ function renderContrDettaglio(nome) {
         '<div><span>Scadenza</span>'+scad+'</div>' +
       '</div>' +
       (c.note ? '<div class="cc-note">'+escHtml(c.note)+'</div>' : '') +
+      osDiagHtml(c) +
       '<div class="cc-act">' +
         '<button class="btn btn-sm" onclick="openContrForm(\''+c._spId+'\')">✎ Modifica</button>' +
         '<button class="btn btn-sm" data-n="'+escHtml(nome)+'" onclick="openResoconto(this.dataset.n,\''+c.tipo+'\')">Resoconto</button>' +
@@ -9340,6 +9368,7 @@ function renderContrDettaglio(nome) {
       if(v) v.textContent=contrFmtVal(c,res);
       if(s) s.textContent='residuo di '+contrFmtVal(c,acq)+' acquistate · usate '+contrFmtVal(c,cons);
       if(b){ var pct=acq>0?Math.max(0,Math.min(100,res/acq*100)):0; b.style.width=pct+'%'; b.style.background=pct<20?'var(--red)':(pct<40?'var(--amber)':'var(--green)'); }
+      osDiagSaldo(c,res);
     }).catch(function(e){
       var s=document.getElementById('cc-os-s-'+c._spId), v=document.getElementById('cc-os-v-'+c._spId);
       if(v) v.textContent=contrFmtVal(c,contrDimPacchetto(c));
@@ -9377,6 +9406,7 @@ function rnTipoChange(){
   w.style.display=attivo?'block':'none';
   if(attivo) w.textContent='C\'è già un pacchetto '+c.tipo+' attivo ('+attivo.pacchetto+(attivo.numContratto?' · '+attivo.numContratto:'')+'): usa "Chiudi / rinnova" sulla sua scheda, oppure eliminalo.';
   document.getElementById('rn-tit').textContent=c.tipo+' — nuovo contratto';
+  rnOsSync();
 }
 // Eliminazione definitiva (per contratti creati per errore e mai usati). I rapportini non vengono toccati.
 async function eliminaContr(spId){
@@ -9406,7 +9436,7 @@ function openRinnovoContr(spId, daSpot, nuovoCli){
   if(!ov){
     ov=document.createElement('div'); ov.id='rinnovoOverlay'; ov.className='proj-modal-overlay hidden';
     ov.onclick=function(ev){ if(ev.target===ov) ov.classList.add('hidden'); };
-    ov.innerHTML='<div class="proj-modal" style="max-width:560px;width:94vw;padding-bottom:16px">'+
+    ov.innerHTML='<div class="proj-modal" style="max-width:620px;width:94vw;padding-bottom:16px;max-height:92vh;overflow:auto">'+
       '<div class="pm-hdr"><div><div class="pm-client" id="rn-sub"></div><div class="pm-title" id="rn-tit"></div></div>'+
       '<button class="pm-close" onclick="document.getElementById(\'rinnovoOverlay\').classList.add(\'hidden\')"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>'+
       '<div style="display:flex;flex-direction:column;gap:14px;padding:4px 0">'+
@@ -9425,6 +9455,7 @@ function openRinnovoContr(spId, daSpot, nuovoCli){
             '<div><label class="rn-l">N. contratto</label><input type="text" id="rn-num" class="filter-input rn-in" style="font-family:var(--mono)"></div>'+
             '<div><label class="rn-l">Durata</label><select id="rn-durata" class="sel rn-in" onchange="rnSyncDate()"><option value="12">12 mesi</option><option value="24">24 mesi</option><option value="0">manuale</option></select></div>'+
             '<div style="grid-column:1/-1"><label class="rn-l">Note</label><input type="text" id="rn-note" class="filter-input rn-in"></div>'+
+            '<div style="grid-column:1/-1" id="rn-os-extra"></div>'+
           '</div></div>'+
         '<div id="rn-err" style="display:none;color:var(--red);font-size:12px"></div>'+
         '<div style="display:flex;gap:8px;justify-content:flex-end">'+
@@ -9458,8 +9489,22 @@ function openRinnovoContr(spId, daSpot, nuovoCli){
     // propone il primo tipo senza pacchetto attivo (On-Site per primo)
     var libero=['On-Site','Teleassistenza','Telefonica'].find(function(t){return !_contrData.some(function(x){return x.cliente===c.cliente&&x.tipo===t&&x.attivo&&x.pacchetto!=='Spot';});})||'On-Site';
     document.getElementById('rn-tipo').value=libero; rnTipoChange();
-  }
+  } else rnOsSync();
   ov.classList.remove('hidden');
+}
+function rnOsSync(){
+  var c=rnContr(), host=document.getElementById('rn-os-extra'); if(!c||!host) return;
+  var on = c.tipo==='On-Site';
+  host.style.display = on ? '' : 'none';
+  if(on && c._nuovo && document.getElementById('rn-durata').value!=='24'){ document.getElementById('rn-durata').value='24'; rnSyncDate(document.getElementById('rn-inizio').value||null); }
+  if(on){
+    // parte dai dati del contratto precedente (condizioni, sede, macchine) ma azzera importo e pagamento
+    var prev = c._nuovo ? (_contrData.filter(function(x){return x.cliente===c.cliente&&x.tipo==='On-Site'&&x.dati&&Object.keys(x.dati).length;})
+                 .sort(function(a,b){return (b.dataInizio||'').localeCompare(a.dataInizio||'');})[0]||{}).dati : c.dati;
+    var base=Object.assign({}, prev||{}); ['importo','dataFirma','pagato','dataPagamento','fattura','allegatoA','allegatoB'].forEach(function(k){delete base[k];});
+    osFill('rn', base, parseFloat(document.getElementById('rn-qta').value)||0);
+    document.getElementById('rn-qta').oninput=function(){ var q=parseFloat(this.value)||0; osEl('rn','imp').value=q?Math.round(q*OS_TARIFFA_STD*100)/100:''; osAuto('rn'); };
+  }
 }
 function rnToggleNuovo(){
   var on=document.getElementById('rn-nuovo').checked;
@@ -9473,6 +9518,7 @@ function rnPacDefault(){
   var d=getContrDefault(c.tipo, document.getElementById('rn-pac').value)||{};
   var q = c.tipo==='Telefonica' ? d.saldoMinuti : d.saldoOre;
   if(q) document.getElementById('rn-qta').value=q;
+  if(document.getElementById('rn-os-imp') && rnContr().tipo==='On-Site'){ var qq=parseFloat(document.getElementById('rn-qta').value)||0; osEl('rn','imp').value=qq?Math.round(qq*OS_TARIFFA_STD*100)/100:''; osAuto('rn'); }
 }
 function rnSyncDate(inizio){
   var chi=document.getElementById('rn-chiusura').value;
@@ -9518,9 +9564,10 @@ async function salvaRinnovoContr(){
       nf.DataInizio=ini+'T12:00:00Z'; if(fin) nf.DataFine=fin+'T12:00:00Z';
       var num=document.getElementById('rn-num').value.trim(); if(num) nf.NumContratto=num;
       var note=document.getElementById('rn-note').value.trim(); if(note) nf.Note=note;
+      if(c.tipo==='On-Site' && document.getElementById('rn-os-imp')) nf.DatiJSON=JSON.stringify(osRead('rn'));
     } else { nf.Pacchetto='Spot'; nf.SaldoMinuti=0; nf.SaldoOre=0; nf.Note='Dopo chiusura del '+fmtDate(chi); }
     // 1. crea il nuovo (se fallisce, il vecchio resta com'è)
-    var r1=await fetch(base,{method:'POST',headers:H,body:JSON.stringify({fields:nf})});
+    var r1=await contrSpSend(base,'POST',tok,nf);
     if(!r1.ok){ var t=await r1.text().catch(function(){return '';}); var m='HTTP '+r1.status; try{m=JSON.parse(t).error.message||m;}catch(x){} throw new Error('creazione nuovo contratto: '+m); }
     // 2. archivia il vecchio: Attivo = No (lo Spot da cui si parte non serve nello storico)
     var old = daSpot ? {Attivo:false} : {Attivo:false, DataFine:chi+'T12:00:00Z'};
@@ -9544,6 +9591,123 @@ function contrPerResoconto(cliente, tipo){
 }
 
 // -- Form modifica contratto --
+// ── Dati extra On-Site (D220): importo, pagamento, inclusi, regole di scalatura. Salvati in DatiJSON ──
+var OS_STD = {viaggio:2, minLav:2, arrot:30, sconto:5, trasf:10, mesi:24, fascia:'Lun–ven 08:00–19:00',
+  inc:{lavoro:true, viaggio:true, km:true, vitto:true, alloggio:false, ricambi:false}};
+var OS_INC = [['lavoro','Lavoro'],['viaggio','Viaggio'],['km','Rimborso km'],['vitto','Vitto'],['alloggio','Alloggio'],['ricambi','Ricambi']];
+var OS_TARIFFA_STD = 92.5; // € / h tutto compreso (D220_26)
+function osExtraHtml(p){
+  var L=function(t){return '<label class="rn-l">'+t+'</label>';};
+  return '<div class="os-x"><div class="os-x-t">Dati contratto On-Site <em>· per controllo interno</em></div>'+
+    '<div class="os-g">'+
+      '<div>'+L('Importo € (IVA escl.)')+'<input type="number" min="0" step="10" id="'+p+'-os-imp" class="filter-input rn-in" oninput="osAuto(\''+p+'\')"></div>'+
+      '<div>'+L('Data firma')+'<input type="date" id="'+p+'-os-firma" class="filter-input rn-in"></div>'+
+      '<div class="os-auto" id="'+p+'-os-auto"></div>'+
+    '</div>'+
+    '<div class="os-g">'+
+      '<div>'+L('Pagamento')+'<select id="'+p+'-os-pag" class="sel rn-in" onchange="osAuto(\''+p+'\')"><option value="">Da pagare</option><option value="1">Pagato</option></select></div>'+
+      '<div>'+L('Data pagamento')+'<input type="date" id="'+p+'-os-pagdt" class="filter-input rn-in"></div>'+
+      '<div>'+L('N. fattura')+'<input type="text" id="'+p+'-os-fatt" class="filter-input rn-in" placeholder="opzionale"></div>'+
+    '</div>'+
+    '<div>'+L('Compreso nel pacchetto')+'<div class="os-chk">'+OS_INC.map(function(x){return '<label><input type="checkbox" id="'+p+'-os-inc-'+x[0]+'">'+x[1]+'</label>';}).join('')+'</div></div>'+
+    '<div class="os-chk"><label><input type="checkbox" id="'+p+'-os-allA">Allegato A firmato</label><label><input type="checkbox" id="'+p+'-os-allB">Allegato B firmato</label></div>'+
+    '<details id="'+p+'-os-det"><summary id="'+p+'-os-sum">Condizioni</summary><div style="display:flex;flex-direction:column;gap:10px">'+
+      '<div class="os-g">'+
+        '<div>'+L('Viaggio forfait h')+'<input type="number" min="0" step="0.5" id="'+p+'-os-viag" class="filter-input rn-in"></div>'+
+        '<div>'+L('Min. lavoro h')+'<input type="number" min="0" step="0.5" id="'+p+'-os-minlav" class="filter-input rn-in"></div>'+
+        '<div>'+L('Arrotondamento min')+'<input type="number" min="0" step="5" id="'+p+'-os-arr" class="filter-input rn-in"></div>'+
+        '<div>'+L('Sconto ricambi %')+'<input type="number" min="0" step="1" id="'+p+'-os-sc" class="filter-input rn-in"></div>'+
+        '<div>'+L('Ore trasferibili max')+'<input type="number" min="0" step="1" id="'+p+'-os-trasf" class="filter-input rn-in"></div>'+
+        '<div>'+L('Fascia coperta')+'<input type="text" id="'+p+'-os-fascia" class="filter-input rn-in"></div>'+
+      '</div>'+
+      '<div>'+L('Sede di intervento')+'<input type="text" id="'+p+'-os-sede" class="filter-input rn-in" placeholder="stabilimento dell\'Allegato A"></div>'+
+      '<div>'+L('Macchine coperte (una per riga)')+'<textarea id="'+p+'-os-mac" class="filter-input rn-in" rows="3" style="resize:vertical;font-family:inherit" placeholder="Hugo Beck · M22"></textarea></div>'+
+    '</div></details></div>';
+}
+function osEl(p,k){ return document.getElementById(p+'-os-'+k); }
+function osOre(p){ var e=document.getElementById(p==='cf'?'cf-saldo-ore':'rn-qta'); return parseFloat(e&&e.value)||0; }
+function osAuto(p){
+  var imp=parseFloat(osEl(p,'imp').value)||0, ore=osOre(p), a=osEl(p,'auto');
+  if(!a) return;
+  a.innerHTML = imp&&ore ? 'Tariffa effettiva <b>'+(imp/ore).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €/h</b>' : (ore?'Listino: <b>'+fmtEuro(ore*OS_TARIFFA_STD)+'</b>':'');
+}
+function fmtEuro(v){ var x=Math.round(v*100)/100, p=Math.abs(x).toFixed(2).split('.'); var i=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.'); return '€ '+(x<0?'−':'')+i+(p[1]!=='00'?','+p[1]:''); }
+function osRegole(d){ d=d||{}; var r={}; Object.keys(OS_STD).forEach(function(k){ r[k]=(d[k]!==undefined&&d[k]!==null&&d[k]!=='')?d[k]:OS_STD[k]; }); r.inc=Object.assign({},OS_STD.inc,d.inc||{}); return r; }
+function osSummary(p){
+  var v=function(k){return osEl(p,k).value;};
+  var std = +v('viag')===OS_STD.viaggio && +v('minlav')===OS_STD.minLav && +v('arr')===OS_STD.arrot && +v('sc')===OS_STD.sconto && +v('trasf')===OS_STD.trasf;
+  osEl(p,'sum').textContent = (std?'Condizioni standard D220_26':'Condizioni personalizzate')+' · viaggio '+v('viag')+' h + min '+v('minlav')+' h lavoro · arrot. '+v('arr')+' min · ricambi −'+v('sc')+'%';
+}
+function osFill(p, d, ore){
+  var host=document.getElementById(p==='cf'?'cf-os-extra':'rn-os-extra'); if(!host) return;
+  if(!host.firstChild) host.innerHTML=osExtraHtml(p);
+  d=d||{}; var r=osRegole(d);
+  osEl(p,'imp').value = d.importo!=null ? d.importo : (ore ? Math.round(ore*OS_TARIFFA_STD*100)/100 : '');
+  osEl(p,'firma').value=d.dataFirma||''; osEl(p,'pag').value=d.pagato?'1':''; osEl(p,'pagdt').value=d.dataPagamento||''; osEl(p,'fatt').value=d.fattura||'';
+  OS_INC.forEach(function(x){ osEl(p,'inc-'+x[0]).checked=!!r.inc[x[0]]; });
+  osEl(p,'allA').checked=!!d.allegatoA; osEl(p,'allB').checked=!!d.allegatoB;
+  osEl(p,'viag').value=r.viaggio; osEl(p,'minlav').value=r.minLav; osEl(p,'arr').value=r.arrot; osEl(p,'sc').value=r.sconto; osEl(p,'trasf').value=r.trasf; osEl(p,'fascia').value=r.fascia;
+  osEl(p,'sede').value=d.sede||''; osEl(p,'mac').value=(d.macchine||[]).join('\n');
+  osEl(p,'det').open=false;
+  ['viag','minlav','arr','sc','trasf'].forEach(function(k){ osEl(p,k).oninput=function(){osSummary(p);}; });
+  osSummary(p); osAuto(p);
+}
+function osRead(p, prev){
+  var n=function(k){ var x=parseFloat(osEl(p,k).value); return isNaN(x)?null:x; }, t=function(k){ return osEl(p,k).value.trim(); };
+  var inc={}; OS_INC.forEach(function(x){ inc[x[0]]=osEl(p,'inc-'+x[0]).checked; });
+  return Object.assign({}, prev||{}, {
+    importo:n('imp'), dataFirma:t('firma'), pagato:osEl(p,'pag').value==='1', dataPagamento:t('pagdt'), fattura:t('fatt'),
+    inc:inc, allegatoA:osEl(p,'allA').checked, allegatoB:osEl(p,'allB').checked,
+    viaggio:n('viag'), minLav:n('minlav'), arrot:n('arr'), sconto:n('sc'), trasf:n('trasf'), fascia:t('fascia'),
+    sede:t('sede'), macchine:t('mac').split('\n').map(function(x){return x.trim();}).filter(Boolean)
+  });
+}
+// Scrittura su AnymaContratti: se la colonna DatiJSON manca, prova a crearla e ripete
+async function contrSpSend(url, method, tok, fields){
+  var H={'Authorization':'Bearer '+tok,'Content-Type':'application/json','Accept':'application/json'};
+  var body=function(){ return JSON.stringify(method==='POST'?{fields:fields}:fields); };
+  var r=await fetch(url,{method:method,headers:H,body:body()});
+  if(r.ok || !fields.DatiJSON) return r;
+  var txt=await r.clone().text().catch(function(){return '';});
+  if(txt.indexOf('DatiJSON')<0) return r;
+  var listId=decodeURIComponent(getSpContrId()).replace(/[{}]/g,'');
+  var rc=await fetch(GRAPH_BASE+'/sites/'+SP_SERVICE_SITE_ID+'/lists/'+listId+'/columns',{method:'POST',headers:H,
+    body:JSON.stringify({name:'DatiJSON',displayName:'DatiJSON',text:{allowMultipleLines:true,linesForEditing:6,maxLength:100000}})});
+  if(!rc.ok) throw new Error('nella lista AnymaContratti manca la colonna "DatiJSON". Creala su SharePoint: Aggiungi colonna → Più righe di testo → nome DatiJSON (testo normale), poi riprova.');
+  return fetch(url,{method:method,headers:H,body:body()});
+}
+// Diagnostica della scheda On-Site
+function osDiagHtml(c){
+  if(c.tipo!=='On-Site' || c.pacchetto==='Spot') return '';
+  var d=c.dati||{}, r=osRegole(d), ore=contrDimPacchetto(c);
+  var tar = d.importo&&ore ? d.importo/ore : null;
+  var inc='<div class="cc-inc">'+OS_INC.map(function(x){return '<span class="'+(r.inc[x[0]]?'':'no')+'">'+x[1]+'</span>';}).join('')+'</div>';
+  var rows='';
+  if(d.importo!=null) rows+='<div class="cc-diag-r"><span>Importo</span><b>'+fmtEuro(d.importo)+(tar?' · '+tar.toLocaleString('it-IT',{maximumFractionDigits:2})+' €/h':'')+'</b></div>';
+  rows+='<div class="cc-diag-r"><span>Valore residuo</span><b id="cc-os-eur-'+c._spId+'">'+(tar?'…':'—')+'</b></div>';
+  rows+='<div class="cc-diag-r"><span>Regole</span><b style="font-family:inherit">viaggio '+r.viaggio+' h + min '+r.minLav+' h · ricambi −'+r.sconto+'%</b></div>';
+  var fl='';
+  if(!Object.keys(d).length) fl+='<div class="cc-flag w">Dati contratto non compilati: apri ✎ Modifica</div>';
+  else {
+    fl += d.pagato ? '<div class="cc-flag ok">Pagato'+(d.dataPagamento?' il '+fmtDate(d.dataPagamento):'')+(d.fattura?' · fatt. '+escHtml(d.fattura):'')+'</div>'
+                   : '<div class="cc-flag r">Pagamento non ricevuto: il pacchetto si attiva al pagamento (art. 6.1)</div>';
+    if(!d.allegatoA || !d.allegatoB) fl+='<div class="cc-flag w">Manca '+(!d.allegatoA&&!d.allegatoB?'Allegato A e B':(!d.allegatoA?'Allegato A':'Allegato B'))+' firmato</div>';
+  }
+  fl+='<div id="cc-os-fl-'+c._spId+'" style="display:contents"></div>';
+  return '<div class="cc-diag">'+inc+rows+fl+'</div>';
+}
+function osDiagSaldo(c, res){
+  if(c.tipo!=='On-Site' || c.pacchetto==='Spot') return;
+  var d=c.dati||{}, r=osRegole(d), ore=contrDimPacchetto(c), tar=d.importo&&ore?d.importo/ore:null;
+  var e=document.getElementById('cc-os-eur-'+c._spId); if(e&&tar) e.textContent=fmtEuro(Math.max(0,res)*tar)+' su '+fmtEuro(d.importo);
+  var f=document.getElementById('cc-os-fl-'+c._spId); if(!f) return;
+  var h='', g=contrGiorniScad(c);
+  if(res<0) h+='<div class="cc-flag r">Saldo superato di '+contrFmtVal(c,-res)+': ore eccedenti da fatturare (art. 3.6)</div>';
+  else if(res<8) h+='<div class="cc-flag w">Saldo sotto 8 h: avvisare il cliente (art. 5.5)</div>';
+  if(g!==null && g>=0 && g<=60) h+='<div class="cc-flag w">Scade tra '+g+' g: avviso al cliente; se rinnova entro la scadenza passano max '+contrFmtVal(c,Math.min(Math.max(res,0),r.trasf))+' (art. 3.5)</div>';
+  f.innerHTML=h;
+}
+
 function openContrForm(spId) {
   var c = _contrData.find(function(x){return x._spId===spId;});
   if(!c) return;
@@ -9567,6 +9731,9 @@ function openContrForm(spId) {
   document.getElementById('cf-min-wrap').style.display = c.tipo==='Telefonica'&&isPac ? '' : 'none';
   document.getElementById('cf-ore-wrap').style.display = c.tipo!=='Telefonica'&&isPac ? '' : 'none';
   document.getElementById('cf-error').style.display = 'none';
+  var osHost=document.getElementById('cf-os-extra');
+  if(c.tipo==='On-Site' && c.pacchetto!=='Spot'){ osHost.style.display=''; osFill('cf', c.dati, c.saldoOre); document.getElementById('cf-saldo-ore').oninput=function(){osAuto('cf');}; }
+  else osHost.style.display='none';
   var btn = document.getElementById('cf-save-btn');
   btn.disabled=false; btn.textContent='Salva';
   document.getElementById('contrFormOverlay').classList.remove('hidden');
@@ -9618,14 +9785,13 @@ async function saveContrForm() {
     NumContratto:num, Note:note};
   if(dI) fields.DataInizio = dI+'T12:00:00Z';
   if(dF) fields.DataFine = dF+'T12:00:00Z';
+  var cOrig=_contrData.find(function(x){return x._spId===_contrEditId;})||{};
+  if(tipo==='On-Site' && pac!=='Spot' && document.getElementById('cf-os-extra').style.display!=='none' && document.getElementById('cf-os-imp'))
+    fields.DatiJSON = JSON.stringify(osRead('cf', cOrig.dati));
   try {
     var tok = await anGetToken();
-    var resp = await fetch(GRAPH_BASE+'/sites/'+SP_SERVICE_SITE_ID+'/lists/'+listId+'/items/'+_contrEditId+'/fields',{
-      method:'PATCH',
-      headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json','Accept':'application/json'},
-      body:JSON.stringify(fields)
-    });
-    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    var resp = await contrSpSend(GRAPH_BASE+'/sites/'+SP_SERVICE_SITE_ID+'/lists/'+listId+'/items/'+_contrEditId+'/fields','PATCH',tok,fields);
+    if(!resp.ok){ var et=await resp.text().catch(function(){return '';}); var em='HTTP '+resp.status; try{em=JSON.parse(et).error.message||em;}catch(x){} throw new Error(em); }
     document.getElementById('contrFormOverlay').classList.add('hidden');
     showToast('✓ Contratto aggiornato');
     await loadContratti();
