@@ -6,7 +6,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANYMA-NET</title>
-<script>const APP_VERSION = 'v192';</script>
+<script>const APP_VERSION = 'v193';</script>
 <!-- ANYMA Design System: colori, misure e componenti condivisi con Rapportini -->
 <link href="https://serviceanyma.github.io/anyma-ds/anyma-ds.css" rel="stylesheet">
 <style>
@@ -10046,6 +10046,7 @@ function anScalOnSite(f, da, a){
   var vuoto={perTec:0,nTec:1,tot:0,min:false};
   var tp=f.Tipo0||f.TipoIntervento||'';
   if(tp==='Teleassistenza'||tp==='Assistenza Telefonica'||f.TipoServizio==='Telefonica'||f.TipoServizio==='Teleassistenza') return vuoto;
+  if(/garanzia/i.test(tp)) return vuoto; // interventi in garanzia: non scalano ore dal pacchetto
   var gg=anGiornateRT(f).filter(function(g){ return (!da||g.data>=da)&&(!a||g.data<=a); });
   var tr=anTrasferte(gg), perTec=tr.reduce(function(s,t){return s+t.scal;},0), n=anNTec(f);
   return {perTec:perTec, nTec:n, tot:perTec*n, min:tr.some(function(t){return t.min;})};
