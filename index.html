@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANYMA-NET</title>
-<script>const APP_VERSION = 'v194';</script>
+<script>const APP_VERSION = 'v195';</script>
 <!-- ANYMA Design System: colori, misure e componenti condivisi con Rapportini -->
 <link href="https://serviceanyma.github.io/anyma-ds/anyma-ds.css" rel="stylesheet">
 <style>
@@ -1560,7 +1560,15 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
       .ofq td input{background:transparent !important;border:1px solid transparent !important;font-size:12.5px !important}
       .ofq td input:hover{border-color:var(--border2) !important}
       .ofq td input:focus{border-color:var(--accent) !important;background:var(--bg2) !important}
-      .ofq td:nth-child(3){width:170px}
+      .ofq td.q-qta{width:74px}
+      .ofq td.q-pu{width:130px}
+      .ofq td.q-cons{width:48px;text-align:center}
+      .ofq td.q-qta input,.ofq td.q-pu input{width:100%;box-sizing:border-box;color:var(--text);padding:6px 8px;border-radius:5px;outline:none;text-align:right;font-family:var(--mono);font-weight:600}
+      .ofq td.q-cons input{width:15px;height:15px;accent-color:var(--amber);cursor:pointer}
+      .ofq td.q-tot.cons{color:var(--amber);font-family:var(--font);font-weight:600;font-size:11px;font-style:italic}
+      .ofq td.q-tot{width:120px;text-align:right;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--text);padding:5px 10px;white-space:nowrap}
+      .ofq tr.ofq-th th{font-size:9.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);background:var(--bg2)}
+      .ofq tr.ofq-th th:nth-child(3),.ofq tr.ofq-th th:nth-child(4),.ofq tr.ofq-th th:nth-child(5){text-align:right}
       .ofq-f{padding:8px 14px 10px 16px;border-top:1px solid var(--border)}
       .ofq-handle{cursor:grab;color:var(--text3);margin-right:6px;user-select:none;letter-spacing:-2px;font-family:var(--font)}
       .ofq-handle:hover{color:var(--text)}
@@ -1644,6 +1652,7 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
                 <input type="text" id="off-f-riferimento" placeholder="Nome contatto" style="display:none" readonly></div>
               <div class="off-fld s2"><label>Alla cortese attenzione di</label><input type="text" id="off-f-riferimento-show" placeholder="(dal contatto)" readonly></div>
               <div class="off-fld s2"><label>Email</label><input type="email" id="off-f-email" placeholder="(dal contatto)" readonly></div>
+              <div class="off-fld s2"><label>Vostro riferimento</label><input type="text" id="off-f-vsrif" placeholder="Es: n. richiesta del cliente (se vuoto non compare nel PDF)"></div>
             </div>
           </div>
         </section>
@@ -1665,19 +1674,19 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
             <div class="ofq" style="--qc:var(--brand-text,#e74c3c)">
               <div class="ofq-h"><span class="ofq-n">1</span><div><div class="ofq-t">Fornitura / Macchina base</div><div class="ofq-d">cosa viene consegnato</div></div>
                 <div class="ofq-sub"><b id="off-sub-base">€ 0,00</b><span id="ofq-pct-base"></span></div></div>
-              <table><tbody id="off-q-base" ondragover="offQDragOverSez(event,'base')" ondragleave="offQDragLeave(event)" ondrop="offQDropSez(event,'base')"></tbody></table>
+              <table><thead><tr class="ofq-th"><th></th><th>Descrizione</th><th>Q.tà</th><th>Prezzo unit. €</th><th>Totale</th><th title="A consuntivo">Cons.</th><th></th></tr></thead><tbody id="off-q-base" ondragover="offQDragOverSez(event,'base')" ondragleave="offQDragLeave(event)" ondrop="offQDropSez(event,'base')"></tbody></table>
               <div class="ofq-f"><button class="off-add-punto" onclick="offAddQuotRow('base')">+ Voce fornitura</button></div>
             </div>
             <div class="ofq" style="--qc:var(--amber)">
               <div class="ofq-h"><span class="ofq-n">2</span><div><div class="ofq-t">Optional / Accessori</div><div class="ofq-d">aggiunte su richiesta</div></div>
                 <div class="ofq-sub"><b id="off-sub-opz">€ 0,00</b><span id="ofq-pct-opz"></span></div></div>
-              <table><tbody id="off-q-opz" ondragover="offQDragOverSez(event,'opz')" ondragleave="offQDragLeave(event)" ondrop="offQDropSez(event,'opz')"></tbody></table>
+              <table><thead><tr class="ofq-th"><th></th><th>Descrizione</th><th>Q.tà</th><th>Prezzo unit. €</th><th>Totale</th><th title="A consuntivo">Cons.</th><th></th></tr></thead><tbody id="off-q-opz" ondragover="offQDragOverSez(event,'opz')" ondragleave="offQDragLeave(event)" ondrop="offQDropSez(event,'opz')"></tbody></table>
               <div class="ofq-f"><button class="off-add-punto" onclick="offAddQuotRow('opz')">+ Optional</button></div>
             </div>
             <div class="ofq" style="--qc:#06b6d4">
               <div class="ofq-h"><span class="ofq-n">3</span><div><div class="ofq-t">Servizi / Installazione</div><div class="ofq-d">montaggio, avviamento, formazione</div></div>
                 <div class="ofq-sub"><b id="off-sub-srv">€ 0,00</b><span id="ofq-pct-srv"></span></div></div>
-              <table><tbody id="off-q-srv" ondragover="offQDragOverSez(event,'srv')" ondragleave="offQDragLeave(event)" ondrop="offQDropSez(event,'srv')"></tbody></table>
+              <table><thead><tr class="ofq-th"><th></th><th>Descrizione</th><th>Q.tà</th><th>Prezzo unit. €</th><th>Totale</th><th title="A consuntivo">Cons.</th><th></th></tr></thead><tbody id="off-q-srv" ondragover="offQDragOverSez(event,'srv')" ondragleave="offQDragLeave(event)" ondrop="offQDropSez(event,'srv')"></tbody></table>
               <div class="ofq-f"><button class="off-add-punto" onclick="offAddQuotRow('srv')">+ Servizio</button></div>
             </div>
             <div class="off-quot-totale"><span>Totale complessivo (IVA esclusa)</span><span id="off-totale-out">€ 0,00</span></div>
@@ -4878,7 +4887,7 @@ var _offDefaultsItemId = null;
 var OFF_I18N = {
   IT: { _name:'Italiano', _sp:'ita', _html:'it',
     offerta:'OFFERTA', cliente:'Cliente', offertaCol:'Offerta', nr:'N°', oggetto:'Oggetto', riferimento:'Riferimento',
-    descr:'Descrizione della fornitura:', sezione:'Sezione', quotTitle:'Quotazione per la fornitura', descrCol:'Descrizione', importoCol:'Importo',
+    descr:'Descrizione della fornitura:', sezione:'Sezione', quotTitle:'Quotazione per la fornitura', descrCol:'Descrizione', importoCol:'Importo', vsRif:'Vs. rif.', qtaCol:'Q.tà', puCol:'Prezzo unit.', consSuffix:'/ giorno \u2013 a consuntivo', consLabel:'A consuntivo',
     fornitura:'FORNITURA / Macchina base', optional:'OPZIONI / Accessori', servizi:'SERVIZI / Installazione',
     totale:'TOTALE', ivaEsc:'(IVA esclusa)', termini:'Termini e condizioni',
     validita:'Validità offerta', consegna:'Consegna', garanzia:'Garanzia', prezzi:'Prezzi', collaudo:'Collaudo',
@@ -4891,7 +4900,7 @@ var OFF_I18N = {
   },
   EN: { _name:'English', _sp:'eng', _html:'en',
     offerta:'QUOTATION', cliente:'Customer', offertaCol:'Quotation', nr:'No.', oggetto:'Subject', riferimento:'Reference',
-    descr:'Technical description:', sezione:'Section', quotTitle:'Pricing', descrCol:'Description', importoCol:'Amount',
+    descr:'Technical description:', sezione:'Section', quotTitle:'Pricing', descrCol:'Description', importoCol:'Amount', vsRif:'Your ref.', qtaCol:'Qty', puCol:'Unit price', consSuffix:'/ day \u2013 charged on actual days', consLabel:'On actual basis',
     fornitura:'SUPPLY / Base machine', optional:'OPTIONS / Accessories', servizi:'SERVICES / Installation',
     totale:'TOTAL', ivaEsc:'(VAT excluded)', termini:'Terms and conditions',
     validita:'Quotation validity', consegna:'Delivery time', garanzia:'Warranty', prezzi:'Prices', collaudo:'Testing',
@@ -5090,7 +5099,7 @@ function ofwUpdate(){
   // controlli
   var punti=OFF_WIZ.macrogruppi.reduce(function(s,mg){ return s+mg.items.filter(function(it){return (it.text||'').trim();}).length; },0);
   var vuote=OFF_WIZ.macrogruppi.filter(function(mg){ return !mg.items.some(function(it){return (it.text||'').trim();}); }).length;
-  var vociSenza=['base','opz','srv'].reduce(function(s,k){ return s+(OFF_WIZ.quotazione[k]||[]).filter(function(r){ return (r.desc||'').trim() && !(parseFloat(r.importo)>0); }).length; },0);
+  var vociSenza=['base','opz','srv'].reduce(function(s,k){ return s+(OFF_WIZ.quotazione[k]||[]).filter(function(r){ return (r.desc||'').trim() && !r.consuntivo && !(parseFloat(r.importo)>0); }).length; },0);
   var dati=!!(ofwVal('off-f-numero')&&ofwVal('off-f-data')&&cliSel&&cliSel.value&&ofwVal('off-f-oggetto'));
   var C=[
     [dati,'Numero, data, cliente e oggetto'],
@@ -5745,6 +5754,7 @@ async function offNuova(id){
     document.getElementById('off-f-riferimento').value = '';
     document.getElementById('off-f-email').value = '';
     offLangOptions('IT');
+    document.getElementById('off-f-vsrif').value = '';
     document.getElementById('off-f-stato').value = 'Bozza';
     document.getElementById('off-f-validita').value = OFF_DEFAULTS.validita;
     document.getElementById('off-f-consegna').value = OFF_DEFAULTS.consegna;
@@ -5774,9 +5784,9 @@ async function offNuova(id){
     ];
     // Righe quotazione pre-popolate (vuote ma visibili)
     OFF_WIZ.quotazione = {
-      base: [{ id: offUid(), desc: '', importo: 0 }],
-      opz:  [{ id: offUid(), desc: '', importo: 0 }],
-      srv:  [{ id: offUid(), desc: '', importo: 0 }]
+      base: [offQRow({})],
+      opz:  [offQRow({})],
+      srv:  [offQRow({})]
     };
   }
 
@@ -5809,6 +5819,7 @@ function offPopolaForm(o){
   let contenuto = {};
   try { contenuto = JSON.parse(o.contenuto||'{}'); } catch(e){ console.warn('JSON parse error',e); }
   offLangOptions(contenuto.lingua || o.lingua);
+  document.getElementById('off-f-vsrif').value = contenuto.vsRif || '';
 
   // Carica termini estesi da contenuto.termini (nuova struttura v140)
   const term = contenuto.termini || {};
@@ -5830,9 +5841,9 @@ function offPopolaForm(o){
     OFF_WIZ.macrogruppi = [{ id: offUid(), title: 'Oggetto', items: [{id:offUid(),text:''}] }];
   }
   OFF_WIZ.quotazione = {
-    base: (contenuto.quotazione?.base||[]).map(r=>({id:offUid(),desc:r.desc||'',importo:r.importo||0})),
-    opz:  (contenuto.quotazione?.opz ||[]).map(r=>({id:offUid(),desc:r.desc||'',importo:r.importo||0})),
-    srv:  (contenuto.quotazione?.srv ||[]).map(r=>({id:offUid(),desc:r.desc||'',importo:r.importo||0}))
+    base: (contenuto.quotazione?.base||[]).map(offQRow),
+    opz:  (contenuto.quotazione?.opz ||[]).map(offQRow),
+    srv:  (contenuto.quotazione?.srv ||[]).map(offQRow)
   };
 }
 
@@ -6019,7 +6030,10 @@ function offRenderQuotazione(){
       return `<tr data-rowid="${r.id}" data-sez="${sez}" ondragover="offQDragOver(event,'${sez}','${r.id}')" ondragleave="offQDragLeave(event)" ondrop="offQDrop(event,'${sez}','${r.id}')">
         <td style="font-weight:700;color:var(--accent);text-align:center;padding:6px 8px;background:var(--bg3)"><span class="ofq-handle" draggable="true" title="Trascina per riordinare o spostare in un'altra sezione" ondragstart="offQDragStart(event,'${sez}','${r.id}')" ondragend="offQDragEnd(event)">⋮⋮</span>${numProg}</td>
         <td style="padding:5px 8px"><input type="text" value="${offEsc(r.desc)}" oninput="offUpdQuotRow('${sez}','${r.id}','desc',this.value)" placeholder="Descrizione voce" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:6px 8px;font-size:12px;outline:none"></td>
-        <td style="padding:5px 8px"><input type="number" class="off-importo" value="${r.importo||0}" step="0.01" min="0" oninput="offUpdQuotRow('${sez}','${r.id}','importo',this.value)" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:6px 8px;font-size:12px;outline:none;text-align:right;font-family:var(--mono);font-weight:600"></td>
+        <td class="q-qta" style="padding:5px 6px"><input type="number" class="off-importo" value="${r.qta}" step="0.5" min="0" title="Quantità (decimali ammessi, es. 1,5)" oninput="offUpdQuotRow('${sez}','${r.id}','qta',this.value)" ${r.consuntivo?'style="visibility:hidden"':''}></td>
+        <td class="q-pu" style="padding:5px 6px"><input type="number" class="off-importo" value="${r.prezzo||0}" step="0.01" min="0" title="Prezzo unitario" oninput="offUpdQuotRow('${sez}','${r.id}','prezzo',this.value)"></td>
+        <td class="q-tot${r.consuntivo?' cons':''}" id="ofq-tot-${r.id}">${r.consuntivo?'a consuntivo':offFmtMoney(r.importo||0)}</td>
+        <td class="q-cons"><label title="A consuntivo: nel PDF solo il prezzo unitario «/ giorno – a consuntivo», esclusa dai totali"><input type="checkbox" ${r.consuntivo?'checked':''} onchange="offUpdQuotRow('${sez}','${r.id}','consuntivo',this.checked)"></label></td>
         <td class="off-quot-row-act" style="padding:5px 8px;text-align:center"><button onclick="offDelQuotRow('${sez}','${r.id}')" title="Rimuovi" style="background:transparent;border:none;color:var(--text3);cursor:pointer;padding:4px 6px;border-radius:3px;font-size:12px">✕</button></td>
       </tr>`;
     }).join('');
@@ -6069,8 +6083,21 @@ function offQDrop(ev,sez,id){
 }
 function offQDropSez(ev,sez){ ev.preventDefault(); offQMove(sez,null,true); }
 
+// Voce quotazione: {desc, qta, prezzo, consuntivo, importo}. importo = qta × prezzo (0 se a consuntivo).
+// Voci salvate prima della v195 (solo desc/importo) → qta 1, prezzo = importo.
+function offQNorm(r){
+  r=r||{};
+  var q=parseFloat(String(r.qta==null?'':r.qta).replace(',','.')); if(isNaN(q)||q<0) q=1;
+  var pu=(r.prezzo!=null&&r.prezzo!=='')?parseFloat(String(r.prezzo).replace(',','.')):parseFloat(r.importo);
+  if(isNaN(pu)) pu=0;
+  var c=!!r.consuntivo;
+  return { desc:r.desc||r.descrizione||'', qta:q, prezzo:pu, consuntivo:c, importo:c?0:Math.round(q*pu*100)/100 };
+}
+function offQRow(r){ return Object.assign({id:offUid()}, offQNorm(r)); }
+function offQFmtQta(q){ return (Math.round(q*100)/100).toString().replace('.',','); }
+
 function offAddQuotRow(sez){
-  OFF_WIZ.quotazione[sez].push({ id: offUid(), desc:'', importo: 0 });
+  OFF_WIZ.quotazione[sez].push(offQRow({}));
   offRenderQuotazione();
   offCalcTotale();
 }
@@ -6084,9 +6111,16 @@ function offDelQuotRow(sez, rId){
 function offUpdQuotRow(sez, rId, field, val){
   const r = OFF_WIZ.quotazione[sez].find(x=>x.id===rId);
   if(!r) return;
-  if(field === 'importo') r.importo = parseFloat(val)||0;
-  else r[field] = val;
-  if(field === 'importo') offCalcTotale();
+  if(field === 'consuntivo'){
+    r.consuntivo = !!val; Object.assign(r, offQNorm(r));
+    offRenderQuotazione(); offCalcTotale(); return;
+  }
+  if(field === 'qta' || field === 'prezzo'){
+    r[field] = val==='' ? (field==='qta'?1:0) : (parseFloat(val)||0);
+    Object.assign(r, offQNorm(r));
+    var te=document.getElementById('ofq-tot-'+rId); if(te) te.textContent=offFmtMoney(r.importo);
+    offCalcTotale();
+  } else r[field] = val;
 }
 
 function offCalcTotale(){
@@ -6099,7 +6133,8 @@ function offCalcTotale(){
       tot += imp;
     });
     const subEl = document.getElementById('off-sub-'+sez);
-    if(subEl) subEl.textContent = offFmtMoney(subs[sez]);
+    const _rq = OFF_WIZ.quotazione[sez];
+    if(subEl) subEl.textContent = (_rq.length && _rq.every(x=>x.consuntivo)) ? 'A consuntivo' : offFmtMoney(subs[sez]);
   });
   document.getElementById('off-totale-out').textContent = offFmtMoney(tot);
   if(typeof ofwUpdate==='function') ofwUpdate();
@@ -6141,14 +6176,15 @@ async function offSalva(genPdf){
   const contenuto = {
     version: 2,
     lingua: _lang,
+    vsRif: document.getElementById('off-f-vsrif').value.trim(),
     macrogruppi: OFF_WIZ.macrogruppi.map(mg=>({
       title: mg.title,
       items: mg.items.map(it=>it.text).filter(t=>t!=null)
     })),
     quotazione: {
-      base: OFF_WIZ.quotazione.base.map(r=>({desc:r.desc, importo:r.importo})),
-      opz:  OFF_WIZ.quotazione.opz.map(r=>({desc:r.desc, importo:r.importo})),
-      srv:  OFF_WIZ.quotazione.srv.map(r=>({desc:r.desc, importo:r.importo}))
+      base: OFF_WIZ.quotazione.base.map(offQNorm),
+      opz:  OFF_WIZ.quotazione.opz.map(offQNorm),
+      srv:  OFF_WIZ.quotazione.srv.map(offQNorm)
     },
     termini: {
       prezzi:       document.getElementById('off-f-prezzi').value.trim() || '',
@@ -6301,6 +6337,7 @@ async function offCreaDaTemplate(tmplId){
   document.getElementById('off-f-riferimento').value = '';
   document.getElementById('off-f-email').value = '';
   offLangOptions('IT');
+  document.getElementById('off-f-vsrif').value = '';
   document.getElementById('off-f-stato').value = 'Bozza';
   document.getElementById('off-f-validita').value = tmpl.data.validita || 60;
   document.getElementById('off-f-consegna').value = tmpl.data.consegna || '';
@@ -6321,9 +6358,9 @@ async function offCreaDaTemplate(tmplId){
     items: (mg.items||[]).map(t=>({id:offUid(), text:t}))
   }));
   OFF_WIZ.quotazione = {
-    base: (tmpl.data.quotazione?.base||[]).map(r=>({id:offUid(),desc:r.desc,importo:r.importo})),
-    opz:  (tmpl.data.quotazione?.opz ||[]).map(r=>({id:offUid(),desc:r.desc,importo:r.importo})),
-    srv:  (tmpl.data.quotazione?.srv ||[]).map(r=>({id:offUid(),desc:r.desc,importo:r.importo}))
+    base: (tmpl.data.quotazione?.base||[]).map(offQRow),
+    opz:  (tmpl.data.quotazione?.opz ||[]).map(offQRow),
+    srv:  (tmpl.data.quotazione?.srv ||[]).map(offQRow)
   };
 
   offRenderMacrogruppi();
@@ -6376,6 +6413,7 @@ async function offGeneraPDF(id){
       email:       off.emailRif || '',
       data:        off.data || '',
       lingua:      offLang(contenuto.lingua || off.lingua),
+      vsRif:       contenuto.vsRif || '',
       totale:      (off.totale != null ? off.totale : 0),
       macrogruppi: macrogruppi,
       quotazione:  quotazione,
@@ -6597,7 +6635,11 @@ table.doc{width:100%;border-collapse:collapse}
 /* quotazione */
 .qtbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.6pt;margin-bottom:7mm}
 .qtbl th{font-family:"Barlow Condensed",Arial,sans-serif;color:#8a8a8a;font-weight:600;font-size:8pt;text-transform:uppercase;letter-spacing:1.4px;text-align:left;padding:0 3mm 1.8mm 3mm;border-bottom:.45mm solid #1a1a1a}
-.qtbl th.r,.qtbl td.r{text-align:right;width:44mm}
+.qtbl th.r,.qtbl td.r{text-align:right;width:32mm}
+.qtbl th.q,.qtbl td.q{text-align:right;width:13mm;white-space:nowrap}
+.qtbl td.cons{text-align:right;color:#555;font-style:italic;white-space:nowrap}
+.qtbl td.cons b{font-style:normal;color:#1a1a1a;font-weight:600;font-variant-numeric:tabular-nums}
+.qtbl th.pu,.qtbl td.pu{text-align:right;width:30mm;white-space:nowrap;font-variant-numeric:tabular-nums;color:#555}
 .qtbl th.n,.qtbl td.n{width:12mm;text-align:left}
 .qtbl td{padding:2.4mm 3mm;border-bottom:.2mm solid #e6e6e6;vertical-align:top;overflow-wrap:anywhere;break-inside:avoid}
 .qtbl td.n{font-family:"Barlow Condensed",Arial,sans-serif;font-weight:600;color:#9a9a9a}
@@ -6632,7 +6674,8 @@ table.doc{width:100%;border-collapse:collapse}
 .cgv-b li::before{content:"\\2013";position:absolute;left:0;top:0;color:${RED};font-weight:700;line-height:inherit}
 `;
 
-  var headRef = L.offertaCol + ' ' + escHtml(d.numero||'') + (dataFmt ? ' \u00b7 ' + escHtml(dataFmt) : '');
+  var _vsRif = String(d.vsRif||'').trim();
+  var headRef = L.offertaCol + ' ' + escHtml(d.numero||'') + (_vsRif ? ' \u00b7 ' + L.vsRif + ' ' + escHtml(_vsRif) : '') + (dataFmt ? ' \u00b7 ' + escHtml(dataFmt) : '');
   var headerCell = '<div class="hdr">'
     + '<div class="logo">' + (logoSrc ? '<img src="'+logoSrc+'" alt="ANYMA">' : '<span class="wm">ANYMA</span>') + '</div>'
     + '<div class="meta"><div class="t">'+L.offerta+'</div><div class="r">'+headRef+'</div></div>'
@@ -6647,7 +6690,7 @@ table.doc{width:100%;border-collapse:collapse}
   var scad = '';
   if(d.data && /^\d+$/.test(''+(t0.validita||''))){ var _p=(''+d.data).split('-'); if(_p.length===3){ var _x=new Date(+_p[0],+_p[1]-1,+_p[2]+parseInt(t0.validita)); scad=String(_x.getDate()).padStart(2,'0')+'/'+String(_x.getMonth()+1).padStart(2,'0')+'/'+_x.getFullYear(); } }
   var _qq = d.quotazione || {};
-  var totCover = ['base','opz','srv'].reduce(function(s,k){ return s+(_qq[k]||[]).reduce(function(a,r){ return a+(parseFloat(r.importo)||0); },0); },0);
+  var totCover = ['base','opz','srv'].reduce(function(s,k){ return s+(_qq[k]||[]).reduce(function(a,r){ return a+offQNorm(r).importo; },0); },0);
   var _hasDesc = (d.macrogruppi||[]).length>0, _hasQ = totCover>0 || ['base','opz','srv'].some(function(k){ return (_qq[k]||[]).length; });
   var _idx=[], _n=0;
   if(_hasDesc) _idx.push([++_n, L.descr.replace(/:$/,'')]);
@@ -6661,7 +6704,8 @@ table.doc{width:100%;border-collapse:collapse}
     + '<div class="cgrid">'
     + '<div><div class="cl">'+L.cliente+'</div><div class="cv">'+escHtml(d.cliente||'-')+'</div></div>'
     + '<div><div class="cl">'+L.offertaCol+'</div><div class="cv">'+L.nr+' '+escHtml(d.numero||'-')+'</div>'+(dataFmt?'<div class="cs">'+escHtml(dataFmt)+'</div>':'')+'</div>'
-    + '<div><div class="cl">'+L.alla+'</div><div class="cv">'+(d.riferimento?escHtml(d.riferimento):'—')+'</div>'+(d.email?'<div class="cs">'+escHtml(d.email)+'</div>':'')+'</div>'
+    + '<div><div class="cl">'+L.alla+'</div><div class="cv">'+(d.riferimento?escHtml(d.riferimento):'—')+'</div>'+(d.email?'<div class="cs">'+escHtml(d.email)+'</div>':'')
+    + (_vsRif?'<div class="cl" style="margin-top:4mm">'+L.vsRif+'</div><div class="cv">'+escHtml(_vsRif)+'</div>':'')+'</div>'
     + '<div><div class="cl">'+L.validaFino+'</div><div class="cv">'+(scad||'—')+'</div>'+(t0.validita?'<div class="cs">'+escHtml(''+t0.validita)+(/^\d+$/.test(''+t0.validita)?' '+L.giorni:'')+'</div>':'')+'</div>'
     + '</div>'
     + '<div class="cidx"><div class="cl">'+L.indice+'</div>'
@@ -6688,17 +6732,28 @@ table.doc{width:100%;border-collapse:collapse}
 
   // ===== QUOTAZIONE + TERMINI =====
   var q = d.quotazione || {base:[],opz:[],srv:[]};
-  function rowsFor(arr){ return (arr||[]).filter(function(r){ return ((r.desc||r.descrizione||'').trim()) || parseFloat(r.importo||0); }); }
+  function rowsFor(arr){ return (arr||[]).map(offQNorm).filter(function(r){ return r.desc.trim() || r.importo || r.prezzo; }); }
   var qb=rowsFor(q.base), qo=rowsFor(q.opz), qs=rowsFor(q.srv);
   var hasQ = qb.length || qo.length || qs.length;
   var tot = 0;
   function qSection(arr,label,ns){
     if(!arr.length) return '';
-    var st = arr.reduce(function(a,r){ return a+(parseFloat(r.importo)||0); },0);
-    var h = '<tr class="sub"><td colspan="3">'+ns+'&nbsp;&nbsp;'+label+(st>0?'<span class="st">'+money(st)+'</span>':'')+'</td></tr>';
+    var st = arr.reduce(function(a,r){ return a+r.importo; },0);
+    var tuttiCons = arr.every(function(r){ return r.consuntivo; });
+    var stTxt = tuttiCons ? L.consLabel : (st>0 ? money(st) : '');
+    var h = '<tr class="sub"><td colspan="5">'+ns+'&nbsp;&nbsp;'+label+(stTxt?'<span class="st">'+stTxt+'</span>':'')+'</td></tr>';
     arr.forEach(function(r,ri){
-      var imp = parseFloat(r.importo||0); tot += imp;
-      h += '<tr><td class="n">'+ns+'.'+(ri+1)+'</td><td>'+escHtml(r.desc||r.descrizione||'')+'</td><td class="imp r">'+(imp>0?money(imp):'\u2014')+'</td></tr>';
+      tot += r.importo;
+      if(r.consuntivo){
+        // a consuntivo: solo prezzo unitario, esclusa da subtotale e totale
+        h += '<tr><td class="n">'+ns+'.'+(ri+1)+'</td><td>'+escHtml(r.desc)+'</td>'
+          + '<td class="cons" colspan="3"><b>'+money(r.prezzo)+'</b> '+L.consSuffix+'</td></tr>';
+        return;
+      }
+      h += '<tr><td class="n">'+ns+'.'+(ri+1)+'</td><td>'+escHtml(r.desc)+'</td>'
+        + '<td class="q">'+offQFmtQta(r.qta)+'</td>'
+        + '<td class="pu">'+(r.prezzo>0?money(r.prezzo):'\u2014')+'</td>'
+        + '<td class="imp r">'+(r.importo>0?money(r.importo):'\u2014')+'</td></tr>';
     });
     return h;
   }
@@ -6706,9 +6761,9 @@ table.doc{width:100%;border-collapse:collapse}
   var commercial = '<div class="commercial">';
   if(hasQ){
     commercial += chTitle(L.quotTitle);
-    commercial += '<table class="qtbl"><tr><th class="n">#</th><th>'+L.descrCol+'</th><th class="r">'+L.importoCol+'</th></tr>';
+    commercial += '<table class="qtbl"><tr><th class="n">#</th><th>'+L.descrCol+'</th><th class="q">'+L.qtaCol+'</th><th class="pu">'+L.puCol+'</th><th class="r">'+L.importoCol+'</th></tr>';
     commercial += qSection(qb,L.fornitura,1) + qSection(qo,L.optional,2) + qSection(qs,L.servizi,3);
-    commercial += '<tr class="tot"><td colspan="2">'+L.totale+'<span class="iva">'+L.ivaEsc+'</span></td><td class="r">'+money(tot)+'</td></tr>';
+    commercial += '<tr class="tot"><td colspan="3">'+L.totale+'<span class="iva">'+L.ivaEsc+'</span></td><td class="r" colspan="2">'+money(tot)+'</td></tr>';
     commercial += '</table>';
   }
 
