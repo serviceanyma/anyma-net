@@ -1,12 +1,10 @@
-
-
 <!DOCTYPE html>
 <html lang="it">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANYMA-NET</title>
-<script>const APP_VERSION = 'v193';</script>
+<script>const APP_VERSION = 'v194';</script>
 <!-- ANYMA Design System: colori, misure e componenti condivisi con Rapportini -->
 <link href="https://serviceanyma.github.io/anyma-ds/anyma-ds.css" rel="stylesheet">
 <style>
@@ -1628,7 +1626,7 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
               <div class="off-fld"><label>N° offerta <span class="ofw-req">*</span></label><input type="text" id="off-f-numero" placeholder="2026-0001" style="font-family:var(--mono)"></div>
               <div class="off-fld"><label>Data <span class="ofw-req">*</span></label><input type="date" id="off-f-data"></div>
               <div class="off-fld"><label>Lingua PDF</label>
-                <select id="off-f-lingua"><option value="ita">Italiano</option><option value="eng">English</option></select></div>
+                <select id="off-f-lingua" onchange="offLinguaCambiata()"><option value="IT">Italiano</option><option value="EN">English</option></select></div>
               <div class="off-fld"><label>Stato</label>
                 <select id="off-f-stato">
                   <option value="Bozza">Bozza</option><option value="Inviata">Inviata</option><option value="Accettata">Accettata</option>
@@ -4875,6 +4873,87 @@ async function spDelete(){
 // ════════════════════════════════════════════════════════════════
 // ── Default offerta (modificabili da "Default offerta", salvati su SP) ──
 var _offDefaultsItemId = null;
+// ── Lingue offerta: per aggiungerne una (es. FR) basta un nuovo dizionario in OFF_I18N ──
+// _sp = valore storico della colonna SharePoint "Lingua" (ita/eng); la lingua vera sta in ContenutoJSON.lingua
+var OFF_I18N = {
+  IT: { _name:'Italiano', _sp:'ita', _html:'it',
+    offerta:'OFFERTA', cliente:'Cliente', offertaCol:'Offerta', nr:'N°', oggetto:'Oggetto', riferimento:'Riferimento',
+    descr:'Descrizione della fornitura:', sezione:'Sezione', quotTitle:'Quotazione per la fornitura', descrCol:'Descrizione', importoCol:'Importo',
+    fornitura:'FORNITURA / Macchina base', optional:'OPZIONI / Accessori', servizi:'SERVIZI / Installazione',
+    totale:'TOTALE', ivaEsc:'(IVA esclusa)', termini:'Termini e condizioni',
+    validita:'Validità offerta', consegna:'Consegna', garanzia:'Garanzia', prezzi:'Prezzi', collaudo:'Collaudo',
+    installazione:'Installazione', trasporto:'Trasporto', porto:'Resa', imballo:'Imballo',
+    pagamenti:'Fatturazione e pagamenti', perAnyma:'Per ANYMA S.r.l.', perAccett:'Per accettazione', timbro:'Timbro e firma', dataL:'Data',
+    validaFino:'Valida fino al', alla:'Alla cortese attenzione di', indice:'Indice', tariffa:'Tariffa assistenza', vittoAlloggio:'Vitto e alloggio',
+    giorni:'giorni', saluti:'Cordiali saluti,', pagina:'Pagina', cgvTitle:'Condizioni Generali di Vendita',
+    money:function(n){ return '\u20ac '+offNumFmt(n,'.',','); },
+    mgTitoli:['Oggetto','Dati di progetto','Descrizione funzionale','Prestazioni garantibili','Campo di fornitura','Caratteristiche costruttive e sicurezza','Documentazione inclusa','Esclusioni','Opzioni facoltative (non incluse)']
+  },
+  EN: { _name:'English', _sp:'eng', _html:'en',
+    offerta:'QUOTATION', cliente:'Customer', offertaCol:'Quotation', nr:'No.', oggetto:'Subject', riferimento:'Reference',
+    descr:'Technical description:', sezione:'Section', quotTitle:'Pricing', descrCol:'Description', importoCol:'Amount',
+    fornitura:'SUPPLY / Base machine', optional:'OPTIONS / Accessories', servizi:'SERVICES / Installation',
+    totale:'TOTAL', ivaEsc:'(VAT excluded)', termini:'Terms and conditions',
+    validita:'Quotation validity', consegna:'Delivery time', garanzia:'Warranty', prezzi:'Prices', collaudo:'Testing',
+    installazione:'Installation', trasporto:'Transport', porto:'Delivery terms', imballo:'Packing',
+    pagamenti:'Invoicing and payment', perAnyma:'For ANYMA S.r.l.', perAccett:'For acceptance', timbro:'Stamp and signature', dataL:'Date',
+    validaFino:'Valid until', alla:'For the attention of', indice:'Contents', tariffa:'Service rate', vittoAlloggio:'Board and lodging',
+    giorni:'days', saluti:'Best regards,', pagina:'Page', cgvTitle:'General Terms and Conditions of Sale',
+    money:function(n){ return 'EUR '+offNumFmt(n,',','.'); },
+    mgTitoli:['Subject','Project data','Functional description','Guaranteed performance','Scope of supply','Construction features and safety','Documentation included','Exclusions','Optional items (not included)'],
+    // Testi standard dei termini in inglese (in italiano valgono i Default offerta delle Impostazioni)
+    defaults:{
+      consegna:"3 months from receipt of the official order (excluding weeks 01 and 52 and the month of August), subject to final confirmation at the time of order. ANYMA's shipping commitment is subject to: receipt of the signed and fully accepted order, including the customer's complete specifications; receipt of the down payment. Orders will not be entered in ANYMA's production schedule until the down payment has been received.",
+      garanzia:"12 months from the date of testing, for an operation of 12 (twelve) hours per day. The warranty is limited to the replacement of the faulty part after verification of the manufacturing defect. The intervention of our technician to replace the faulty part is always at the customer's expense. The warranty lapses if the customer replaces, modifies or repairs parts without our prior consent. The causes of the malfunction or breakage are determined exclusively by the manufacturer. Parts whose defect or failure is due solely to normal wear or improper use of the machine will not be replaced free of charge.",
+      prezzi:"Net, ex our works",
+      collaudo:"Functional test at ANYMA before shipment",
+      installazione:"Excluded",
+      tariffa:"EUR 1,000.00 per working and/or travel day",
+      trasporto:"At the customer's expense",
+      vittoAlloggio:"At the customer's expense",
+      porto:"Ex Works (EXW)",
+      imballo:"Included, suitable for transport",
+      pagamenti:"40% at order\n40% when goods are ready\n20% upon testing (bank transfer)"
+    }
+  }
+};
+// Formato importi: separatore migliaia e decimali secondo la lingua (IT 33.700,00 · EN 33,700.00)
+function offNumFmt(n,mil,dec){
+  n=parseFloat(n||0); var neg=n<0; n=Math.abs(n);
+  var p=n.toFixed(2).split('.');
+  return (neg?'-':'')+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,mil)+dec+p[1];
+}
+function offDefaultsLang(lang){ return lang==='IT' ? OFF_DEFAULTS : Object.assign({}, OFF_DEFAULTS, (OFF_I18N[lang]||{}).defaults||{}); }
+function offLang(v){
+  var x=String(v||'').trim().toUpperCase(); if(!x) return 'IT';
+  if(OFF_I18N[x]) return x;
+  for(var k in OFF_I18N){ if(String(OFF_I18N[k]._sp||'').toUpperCase()===x || x.indexOf(k)===0) return k; }
+  return 'IT'; // offerte vecchie o valori sconosciuti → italiano
+}
+function offLangOptions(sel){
+  var el=document.getElementById('off-f-lingua'); if(!el) return;
+  el.innerHTML=Object.keys(OFF_I18N).map(function(k){ return '<option value="'+k+'">'+OFF_I18N[k]._name+'</option>'; }).join('');
+  el.value=offLang(sel); el.dataset.prev=el.value;
+}
+var OFF_TERM_FIELDS = {consegna:'off-f-consegna',garanzia:'off-f-garanzia',prezzi:'off-f-prezzi',collaudo:'off-f-collaudo',installazione:'off-f-installazione',
+  tariffa:'off-f-tariffa',trasporto:'off-f-trasporto',vittoAlloggio:'off-f-vittoalloggio',porto:'off-f-porto',imballo:'off-f-imballo',pagamenti:'off-f-pagamenti'};
+// Cambio lingua: sostituisce solo i testi rimasti uguali allo standard della lingua precedente (o vuoti). I testi scritti a mano restano.
+function offLinguaCambiata(){
+  var el=document.getElementById('off-f-lingua'); if(!el) return;
+  var da=offLang(el.dataset.prev||'IT'), a=offLang(el.value); el.dataset.prev=a;
+  if(da===a) return;
+  var dDa=offDefaultsLang(da), dA=offDefaultsLang(a), n=0;
+  Object.keys(OFF_TERM_FIELDS).forEach(function(k){
+    var f=document.getElementById(OFF_TERM_FIELDS[k]); if(!f) return;
+    var v=(f.value||'').trim();
+    if((!v || v===String(dDa[k]||'').trim()) && dA[k]!=null && v!==String(dA[k]).trim()){ f.value=dA[k]; n++; }
+  });
+  var tDa=OFF_I18N[da].mgTitoli||[], tA=OFF_I18N[a].mgTitoli||[];
+  (OFF_WIZ.macrogruppi||[]).forEach(function(mg){ var i=tDa.indexOf((mg.title||'').trim()); if(i>=0&&tA[i]){ mg.title=tA[i]; n++; } });
+  if(n){ try{ offRenderMacrogruppi(); }catch(e){} try{ ofwUpdate(); }catch(e){} }
+  showToast(OFF_I18N[a]._name+(n?' · '+n+' testi standard tradotti':''));
+}
+
 var OFF_DEFAULTS = {
   validita: 60,
   consegna: "3 mesi dal ricevimento dell'ordine ufficiale (escluse le settimane 01 e 52, escluso il mese di Agosto). Salvo conferma definitiva all'atto dell'ordine. L'impegno di spedizione di ANYMA è subordinato alle seguenti condizioni: ricevimento dell'ordine firmato e integralmente accettato, comprensivo delle complete specifiche del cliente; ricevimento dell'acconto. Gli ordini non verranno inseriti nel programma di produzione di ANYMA fino all'avvenuto ricevimento dell'acconto.",
@@ -5665,7 +5744,7 @@ async function offNuova(id){
     document.getElementById('off-f-oggetto').value = '';
     document.getElementById('off-f-riferimento').value = '';
     document.getElementById('off-f-email').value = '';
-    document.getElementById('off-f-lingua').value = 'ita';
+    offLangOptions('IT');
     document.getElementById('off-f-stato').value = 'Bozza';
     document.getElementById('off-f-validita').value = OFF_DEFAULTS.validita;
     document.getElementById('off-f-consegna').value = OFF_DEFAULTS.consegna;
@@ -5719,7 +5798,6 @@ function offPopolaForm(o){
   document.getElementById('off-f-oggetto').value = o.oggetto||'';
   document.getElementById('off-f-riferimento').value = o.riferimento||'';
   document.getElementById('off-f-email').value = o.emailRif||'';
-  document.getElementById('off-f-lingua').value = o.lingua||'ita';
   document.getElementById('off-f-stato').value = o.stato||'Bozza';
   document.getElementById('off-f-validita').value = o.validita||60;
   document.getElementById('off-f-consegna').value = o.consegna || OFF_DEFAULTS.consegna;
@@ -5730,6 +5808,7 @@ function offPopolaForm(o){
   // Parse JSON contenuto
   let contenuto = {};
   try { contenuto = JSON.parse(o.contenuto||'{}'); } catch(e){ console.warn('JSON parse error',e); }
+  offLangOptions(contenuto.lingua || o.lingua);
 
   // Carica termini estesi da contenuto.termini (nuova struttura v140)
   const term = contenuto.termini || {};
@@ -6058,8 +6137,10 @@ async function offSalva(genPdf){
   const totale = offCalcTotale();
 
   // Costruisci JSON contenuto (v140 + termini estesi)
+  const _lang = offLang(document.getElementById('off-f-lingua').value);
   const contenuto = {
     version: 2,
+    lingua: _lang,
     macrogruppi: OFF_WIZ.macrogruppi.map(mg=>({
       title: mg.title,
       items: mg.items.map(it=>it.text).filter(t=>t!=null)
@@ -6094,7 +6175,7 @@ async function offSalva(genPdf){
     PagamentiTesto: document.getElementById('off-f-pagamenti').value.trim() || null,
     TotaleImporto: totale,
     Stato: document.getElementById('off-f-stato').value,
-    Lingua: document.getElementById('off-f-lingua').value,
+    Lingua: OFF_I18N[_lang]._sp || null,
     Note: document.getElementById('off-f-note').value.trim() || null,
     ContenutoJSON: JSON.stringify(contenuto)
   };
@@ -6219,7 +6300,7 @@ async function offCreaDaTemplate(tmplId){
   document.getElementById('off-f-oggetto').value = tmpl.data.oggetto || '';
   document.getElementById('off-f-riferimento').value = '';
   document.getElementById('off-f-email').value = '';
-  document.getElementById('off-f-lingua').value = 'ita';
+  offLangOptions('IT');
   document.getElementById('off-f-stato').value = 'Bozza';
   document.getElementById('off-f-validita').value = tmpl.data.validita || 60;
   document.getElementById('off-f-consegna').value = tmpl.data.consegna || '';
@@ -6294,7 +6375,7 @@ async function offGeneraPDF(id){
       riferimento: off.riferimento || '',
       email:       off.emailRif || '',
       data:        off.data || '',
-      lingua:      off.lingua || 'IT',
+      lingua:      offLang(contenuto.lingua || off.lingua),
       totale:      (off.totale != null ? off.totale : 0),
       macrogruppi: macrogruppi,
       quotazione:  quotazione,
@@ -6438,35 +6519,14 @@ function _buildSchedaPDF(d, m, mi){
 
 function _buildOffertaPDF(d){
   var RED = '#c0392b';
-  var LANG = (d.lingua||'IT').toUpperCase().indexOf('EN')>=0 ? 'EN' : 'IT';
-  var L = LANG==='EN' ? {
-    offerta:'OFFER', cliente:'Customer', offertaCol:'Offer', oggetto:'Subject', riferimento:'Reference',
-    descr:'Description of the supply:', quotTitle:'Quotation for the supply', descrCol:'Description', importoCol:'Amount',
-    fornitura:'SUPPLY / Base machine', optional:'OPTIONALS / Accessories', servizi:'SERVICES / Installation',
-    totale:'TOTAL', ivaEsc:'(VAT excluded)', termini:'Terms and conditions',
-    validita:'Offer validity', consegna:'Delivery', garanzia:'Warranty', prezzi:'Prices', collaudo:'Testing',
-    installazione:'Installation', trasporto:'Transport', porto:'Carriage', imballo:'Packaging',
-    pagamenti:'Invoicing and payments', perAnyma:'For ANYMA S.r.l.', perAccett:'For acceptance', timbro:'Stamp and signature', dataL:'Date', totOff:'Offer total', validaFino:'Valid until', alla:'To the attention of', indice:'Contents', tariffa:'Service rate', vittoAlloggio:'Board & lodging', leggeApplicabile:'Applicable law', foroCompetente:'Jurisdiction', condizioniGenerali:'General conditions', giorni:'days', condizioni:'Conditions', saluti:'Best regards,'
-  } : {
-    offerta:'OFFERTA', cliente:'Cliente', offertaCol:'Offerta', oggetto:'Oggetto', riferimento:'Riferimento',
-    descr:'Descrizione della fornitura:', quotTitle:'Quotazione per la fornitura', descrCol:'Descrizione', importoCol:'Importo',
-    fornitura:'FORNITURA / Macchina base', optional:'OPTIONAL / Accessori', servizi:'SERVIZI / Installazione',
-    totale:'TOTALE', ivaEsc:'(IVA esclusa)', termini:'Termini e condizioni',
-    validita:'Validità offerta', consegna:'Consegna', garanzia:'Garanzia', prezzi:'Prezzi', collaudo:'Collaudo',
-    installazione:'Installazione', trasporto:'Trasporto', porto:'Porto', imballo:'Imballo',
-    pagamenti:'Fatturazione e pagamenti', perAnyma:'Per ANYMA S.r.l.', perAccett:'Per accettazione', timbro:'Timbro e firma', dataL:'Data', totOff:'Totale offerta', validaFino:'Valida fino al', alla:'Alla cortese attenzione di', indice:'Indice', tariffa:'Tariffa assistenza', vittoAlloggio:'Vitto e alloggio', leggeApplicabile:'Legge applicabile', foroCompetente:'Foro competente', condizioniGenerali:'Condizioni generali', giorni:'giorni', condizioni:'Condizioni', saluti:'Cordiali saluti,'
-  };
+  var LANG = offLang(d.lingua);
+  var L = OFF_I18N[LANG];
 
   var logoSrc = (typeof LOGO_RESOCONTO!=='undefined' && LOGO_RESOCONTO) ? LOGO_RESOCONTO : '';
   var dataFmt = (d.data && d.data!=='-') ? (function(){var p=(''+d.data).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:d.data;})() : '';
 
-  // Formattazione importo deterministica (it-IT): € 1.900,00
-  function money(n){
-    n = parseFloat(n||0); var neg = n<0; n = Math.abs(n);
-    var parts = n.toFixed(2).split('.');
-    var intp = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    return (neg?'-':'') + '\u20ac ' + intp + ',' + parts[1];
-  }
+  // Formattazione importo secondo la lingua: IT "€ 1.900,00" · EN "EUR 1,900.00"
+  function money(n){ return L.money(n); }
   function itemLi(t){
     t = (''+t).trim(); if(!t) return '';
     var ci = t.indexOf(':');
@@ -6477,7 +6537,7 @@ function _buildOffertaPDF(d){
   var _cssq=function(x){ return String(x).replace(/\\/g,'').replace(/"/g,"'"); };
   var FOOT_ADDR='ANYMA SRL \u00b7 Via Val di Sole 31, 36010 Zan\u00e8 (VI) \u00b7 sales@anymapack.it \u00b7 anymapack.it';
   var FOOT_REF=_cssq(L.offertaCol+' '+(d.numero||''));
-  var PAG=(LANG==='EN')?'Page':'Pagina';
+  var PAG=L.pagina;
   var css = `
 @page{size:A4 portrait;margin:12mm 14mm 15mm 14mm;
   @bottom-left{content:"${FOOT_ADDR}";font-family:"Barlow",Arial,sans-serif;font-size:7pt;color:#9a9a9a;vertical-align:top;padding-top:2.5mm;border-top:.2mm solid #ddd;white-space:nowrap;width:120mm}
@@ -6537,7 +6597,7 @@ table.doc{width:100%;border-collapse:collapse}
 /* quotazione */
 .qtbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.6pt;margin-bottom:7mm}
 .qtbl th{font-family:"Barlow Condensed",Arial,sans-serif;color:#8a8a8a;font-weight:600;font-size:8pt;text-transform:uppercase;letter-spacing:1.4px;text-align:left;padding:0 3mm 1.8mm 3mm;border-bottom:.45mm solid #1a1a1a}
-.qtbl th.r,.qtbl td.r{text-align:right;width:36mm}
+.qtbl th.r,.qtbl td.r{text-align:right;width:44mm}
 .qtbl th.n,.qtbl td.n{width:12mm;text-align:left}
 .qtbl td{padding:2.4mm 3mm;border-bottom:.2mm solid #e6e6e6;vertical-align:top;overflow-wrap:anywhere;break-inside:avoid}
 .qtbl td.n{font-family:"Barlow Condensed",Arial,sans-serif;font-weight:600;color:#9a9a9a}
@@ -6545,7 +6605,7 @@ table.doc{width:100%;border-collapse:collapse}
 .qtbl tr.sub td{font-family:"Barlow Condensed",Arial,sans-serif;color:${RED};font-weight:700;font-size:9.5pt;text-transform:uppercase;letter-spacing:1.2px;padding:4.5mm 3mm 1.6mm 3mm;border-bottom:.25mm solid ${RED}}
 .qtbl tr.sub td .st{float:right;color:#1a1a1a;letter-spacing:0;font-size:9.5pt}
 .qtbl tr.tot td{background:#1a1a1a;color:#fff;font-weight:600;font-size:11pt;border:none;padding:3.6mm 3mm}
-.qtbl tr.tot td.r{font-family:"Barlow Condensed",Arial,sans-serif;font-size:15pt;font-weight:700;color:#fff;width:auto}
+.qtbl tr.tot td.r{font-family:"Barlow Condensed",Arial,sans-serif;font-size:15pt;font-weight:700;color:#fff;width:auto;white-space:nowrap}
 .qtbl tr.tot td .iva{font-size:7.5pt;font-weight:400;opacity:.7;margin-left:2mm}
 .qtbl tr.tot td:first-child{border-left:1.4mm solid ${RED}}
 /* termini */
@@ -6593,14 +6653,14 @@ table.doc{width:100%;border-collapse:collapse}
   if(_hasDesc) _idx.push([++_n, L.descr.replace(/:$/,'')]);
   if(_hasQ) _idx.push([++_n, L.quotTitle]);
   _idx.push([++_n, L.termini]);
-  _idx.push([++_n, LANG==='EN'?'General Terms and Conditions of Sale':'Condizioni Generali di Vendita']);
+  _idx.push([++_n, L.cgvTitle]);
   var CH = {}; _idx.forEach(function(x){ CH[x[1]]=x[0]; });
   var cover = '<div class="cover">'
     + '<div class="kick">'+L.offerta+' '+escHtml(d.numero||'')+'</div>'
     + '<div class="ctitle">'+escHtml(d.oggetto||'-')+'</div><div class="cbar"></div>'
     + '<div class="cgrid">'
     + '<div><div class="cl">'+L.cliente+'</div><div class="cv">'+escHtml(d.cliente||'-')+'</div></div>'
-    + '<div><div class="cl">'+L.offertaCol+'</div><div class="cv">N° '+escHtml(d.numero||'-')+'</div>'+(dataFmt?'<div class="cs">'+escHtml(dataFmt)+'</div>':'')+'</div>'
+    + '<div><div class="cl">'+L.offertaCol+'</div><div class="cv">'+L.nr+' '+escHtml(d.numero||'-')+'</div>'+(dataFmt?'<div class="cs">'+escHtml(dataFmt)+'</div>':'')+'</div>'
     + '<div><div class="cl">'+L.alla+'</div><div class="cv">'+(d.riferimento?escHtml(d.riferimento):'—')+'</div>'+(d.email?'<div class="cs">'+escHtml(d.email)+'</div>':'')+'</div>'
     + '<div><div class="cl">'+L.validaFino+'</div><div class="cv">'+(scad||'—')+'</div>'+(t0.validita?'<div class="cs">'+escHtml(''+t0.validita)+(/^\d+$/.test(''+t0.validita)?' '+L.giorni:'')+'</div>':'')+'</div>'
     + '</div>'
@@ -6615,7 +6675,7 @@ table.doc{width:100%;border-collapse:collapse}
   if(mgs.length){
     desc += '<div class="desc">'+chTitle(L.descr.replace(/:$/,''));
     mgs.forEach(function(mg, i){
-      var titolo = ((mg.title||'').trim()) || ('Sezione '+(i+1));
+      var titolo = ((mg.title||'').trim()) || (L.sezione+' '+(i+1));
       desc += '<div class="sec"><div class="sec-h"><span class="n">'+(i+1)+'</span>'+escHtml(titolo)+'</div>';
       var items = (mg.items||[])
         .map(function(it){ return (typeof it==='string') ? it : (it && (it.text||it.descrizione) || ''); })
@@ -6748,7 +6808,7 @@ table.doc{width:100%;border-collapse:collapse}
       p:"Any dispute relating to this supply shall be subject to the jurisdiction of the Court of Vicenza, Italy." }
   ];
   var CGV = (LANG==='EN') ? CGV_EN : CGV_IT;
-  var cgvTitle = (LANG==='EN') ? 'General Terms and Conditions of Sale' : 'Condizioni Generali di Vendita';
+  var cgvTitle = L.cgvTitle;
   var cgv = '<div class="cgv">'+chTitle(cgvTitle)+'<div class="cgv-cols">';
   CGV.forEach(function(v){
     cgv += '<div class="cgv-item"><div class="cgv-h">'+escHtml(v.h)+'</div>';
@@ -6770,7 +6830,7 @@ table.doc{width:100%;border-collapse:collapse}
     + '<tbody><tr><td class="bcell">'+cover+desc+commercial+'</td></tr></tbody>'
     + '</table>';
 
-  var html = '<!DOCTYPE html><html lang="'+(LANG==='EN'?'en':'it')+'"><head><meta charset="UTF-8">'
+  var html = '<!DOCTYPE html><html lang="'+(L._html||'it')+'"><head><meta charset="UTF-8">'
     + '<title>'+L.offertaCol+' '+escHtml(d.numero||'')+' - '+escHtml(d.cliente||'')+'</title>'
     + '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
     + '<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">'
