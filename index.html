@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANYMA-NET</title>
-<script>const APP_VERSION = 'v195';</script>
+<script>const APP_VERSION = 'v196';</script>
 <!-- ANYMA Design System: colori, misure e componenti condivisi con Rapportini -->
 <link href="https://serviceanyma.github.io/anyma-ds/anyma-ds.css" rel="stylesheet">
 <style>
@@ -12102,5 +12102,37 @@ apriModificaTicket = function(id) {
 
 </script>
 
+
+<script>
+// ── Caselle di testo che si adattano al contenuto (tutte le textarea dell'app) ──
+// Crescono mentre scrivi e quando il testo viene caricato da un'offerta, contratto, ticket ecc.
+(function(){
+  var MAX = function(){ return Math.round(window.innerHeight*0.7); };
+  function grow(t){
+    if(!t || t.tagName!=='TEXTAREA' || t.dataset.noAutogrow!==undefined || !t.offsetParent) return;
+    t.style.height='auto';
+    var h=t.scrollHeight+2, m=MAX();
+    t.style.height=Math.min(h,m)+'px';
+    t.style.overflowY = h>m ? 'auto' : 'hidden';
+  }
+  var pend=false;
+  function growAll(){ if(pend) return; pend=true; requestAnimationFrame(function(){ pend=false; document.querySelectorAll('textarea').forEach(grow); }); }
+  window.anAutoGrow=grow; window.anAutoGrowAll=growAll;
+  document.addEventListener('input', function(e){ if(e.target && e.target.tagName==='TEXTAREA') grow(e.target); }, true);
+  document.addEventListener('focusin', function(e){ if(e.target && e.target.tagName==='TEXTAREA') grow(e.target); }, true);
+  window.addEventListener('resize', growAll);
+  // testo impostato da codice (es. apertura offerta): .value = ...
+  try{
+    var d=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value');
+    Object.defineProperty(HTMLTextAreaElement.prototype,'value',{configurable:true,enumerable:d.enumerable,get:d.get,
+      set:function(v){ d.set.call(this,v); growAll(); }});
+  }catch(e){}
+  // finestre/sezioni che compaiono o liste ridisegnate
+  try{
+    new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var m=ms[i]; if(m.type==='attributes' && m.target.tagName==='TEXTAREA') continue; growAll(); return; } }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden','open']});
+  }catch(e){}
+  growAll();
+})();
+</script>
 </body>
 </html>
