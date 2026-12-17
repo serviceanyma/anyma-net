@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANYMA-NET</title>
-<script>const APP_VERSION = 'v196';</script>
+<script>const APP_VERSION = 'v197';</script>
 <!-- ANYMA Design System: colori, misure e componenti condivisi con Rapportini -->
 <link href="https://serviceanyma.github.io/anyma-ds/anyma-ds.css" rel="stylesheet">
 <style>
@@ -142,6 +142,25 @@ main{
 .off-form-hdr{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .off-form-hdr .off-fld-full{grid-column:1 / -1}
 .off-form-hdr .off-fld-half{grid-column:span 2}
+.off-form-hdr > .off-fld{min-width:0}
+.off-form-hdr .off-fld input,.off-form-hdr .off-fld textarea{width:100%;box-sizing:border-box}
+.ofw-cgv{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--border2);border-radius:var(--radius-sm,7px);padding:10px 14px;font-size:12px;color:var(--text2)}
+.ofw-cgv b{color:var(--text)}
+.cgvd{margin-top:16px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px}
+.cgvd-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.cgvd-t{font-size:13px;font-weight:700;color:var(--text)}
+.cgvd-d{font-size:11px;color:var(--text3);margin-top:2px}
+.cgvd-tabs{display:flex;border:1px solid var(--border2);border-radius:7px;overflow:hidden;flex-shrink:0}
+.cgvd-tabs button{background:transparent;border:none;color:var(--text3);font-weight:700;font-size:12px;padding:6px 14px;cursor:pointer;letter-spacing:.5px}
+.cgvd-tabs button.on{background:var(--brand,#c0392b);color:#fff}
+.cgvd-it{border:1px solid var(--border);border-radius:8px;background:var(--bg);margin-bottom:8px}
+.cgvd-ih{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--border)}
+.cgvd-ih .n{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--text3);width:22px;text-align:center}
+.cgvd-ih input{flex:1;background:transparent;border:1px solid transparent;border-radius:5px;color:var(--text);font-weight:700;font-size:12.5px;padding:5px 8px;outline:none}
+.cgvd-ih input:hover{border-color:var(--border2)} .cgvd-ih input:focus{border-color:var(--accent);background:var(--bg2)}
+.cgvd-ih button{background:transparent;border:none;color:var(--text3);cursor:pointer;font-size:12px;padding:4px 6px;border-radius:4px}
+.cgvd-ih button:hover{color:var(--text);background:var(--bg3)} .cgvd-ih button:disabled{opacity:.25;cursor:default}
+.cgvd-it textarea{display:block;width:100%;box-sizing:border-box;background:transparent;border:none;color:var(--text2);font-family:var(--font);font-size:12px;line-height:1.5;padding:8px 12px;outline:none;resize:vertical;min-height:44px}
 
 .off-fld{display:flex;flex-direction:column;gap:5px}
 .off-fld label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;font-weight:700}
@@ -1721,6 +1740,9 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
             <div class="ofw-grid">
               <div class="off-fld s4"><label>Termini di pagamento</label><textarea id="off-f-pagamenti" rows="3" placeholder="30% + IVA all'ordine&#10;60% + saldo IVA avviso merce pronta&#10;10% a 60 gg data fattura"></textarea></div>
             </div>
+            <div class="ofw-grp">Condizioni generali di vendita</div>
+            <div class="ofw-cgv"><div id="ofw-cgv-info"></div>
+              <button type="button" class="btn btn-sm" onclick="offCgvRicarica()" title="Sostituisce le condizioni di questa offerta con quelle attuali dei Termini predefiniti">↻ Ricarica condizioni dai predefiniti</button></div>
           </div>
         </section>
 
@@ -1791,13 +1813,13 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
   <div class="off-modal-overlay" id="off-def-overlay" onclick="offDefaultsClose()"></div>
   <div class="off-modal" id="off-def-modal" style="inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:760px;max-width:95vw;height:auto;max-height:88vh">
     <div class="off-mod-hdr">
-      <h3>Default Offerta — Termini e condizioni</h3>
+      <h3>Termini predefiniti offerta</h3>
       <button class="sp-side-close" onclick="offDefaultsClose()">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg>
       </button>
     </div>
     <div class="off-mod-body">
-      <p style="margin:0 0 12px;font-size:12px;color:var(--txt2)">Questi valori vengono precompilati in ogni nuova offerta. Le modifiche sono salvate su SharePoint e condivise.</p>
+      <p style="margin:0 0 12px;font-size:12px;color:var(--txt2)">Questi valori vengono precompilati in ogni nuova offerta. Le modifiche sono salvate su SharePoint e condivise; le offerte già create non cambiano.</p>
       <div class="off-form-hdr">
         <div class="off-fld">
           <label>Validità offerta (giorni)</label>
@@ -1847,6 +1869,14 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
           <label>Termini pagamenti</label>
           <textarea id="def-f-pagamenti"></textarea>
         </div>
+      </div>
+      <div class="cgvd">
+        <div class="cgvd-h">
+          <div><div class="cgvd-t">Condizioni generali di vendita</div><div class="cgvd-d">Copiate in ogni nuova offerta nella sua lingua. Righe che iniziano con «- » = elenco puntato.</div></div>
+          <div class="cgvd-tabs" id="cgvd-tabs"></div>
+        </div>
+        <div id="cgvd-list"></div>
+        <button type="button" class="off-add-punto" onclick="cgvdAdd()">+ Aggiungi voce</button>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
         <button class="btn btn-sm" onclick="offDefaultsClose()">Annulla</button>
@@ -4977,6 +5007,46 @@ var OFF_DEFAULTS = {
   imballo: "Incluso, idoneo al trasporto",
   pagamenti: "40% all'ordine\n40% alla merce pronta\n20% al collaudo (bonifico bancario)"
 };
+// Condizioni generali di vendita: testi iniziali dei Termini predefiniti (poi si modificano da interfaccia e si salvano su SharePoint).
+// Ogni voce: {h: titolo, p: testo; le righe che iniziano con "- " diventano elenco puntato}
+var OFF_CGV_SEED = {"IT": [{"h": "Garanzia", "p": "La garanzia copre manodopera e ricambi di tutti i componenti fabbricati da ANYMA S.r.l. (di seguito ANYMA), esclusi i materiali soggetti a usura. La resa dei ricambi in garanzia è franco ANYMA. Tutti i costi relativi all'eventuale intervento del tecnico (ore di viaggio, spese di viaggio, vitto e alloggio) sono a carico dell'acquirente. Durata e decorrenza della garanzia sono indicate nei Termini e condizioni della presente offerta. La garanzia di buon funzionamento è subordinata alle seguenti condizioni:\n- i prodotti da trattare e i relativi materiali devono essere conformi a quanto concordato in fase d'ordine;\n- i prodotti e i materiali effettivamente utilizzati in produzione devono essere conformi a quelli utilizzati per il collaudo della macchina;\n- le condizioni di utilizzo della macchina devono essere conformi al manuale d'uso;\n- la manutenzione ordinaria deve essere eseguita come indicato nel manuale d'uso;\n- gli operatori devono avere ricevuto adeguata formazione sull'uso della macchina."}, {"h": "Manuale di istruzione e manutenzione", "p": "Il manuale d'uso e manutenzione è fornito in singola (1) copia per ciascuna macchina e comprende schemi elettrici e pneumatici, esplosi dei ricambi e la dichiarazione UE di conformità al Regolamento (UE) 2023/1230 relativo alle macchine. Eventuali copie aggiuntive sono fornite al costo di € 150,00 cadauna. I manuali dei dispositivi commerciali integrati nella macchina – quindi non prodotti da ANYMA – sono disponibili nelle sole lingue messe a disposizione dal relativo fornitore."}, {"h": "Imballo e trasporto", "p": "Non inclusi nel prezzo della macchina se non diversamente indicato in offerta."}, {"h": "Resa", "p": "Franco ns. stabilimento."}, {"h": "Scarico merce, installazione e collegamento alle utenze", "p": "A cura e a carico dell'acquirente se non diversamente indicato in offerta."}, {"h": "Termine di consegna", "p": "Il termine di consegna indicato in offerta è indicativo ed è subordinato a: carico di lavoro al momento dell'ordine; eventuali optional acquistati; puntuale pagamento delle rate pattuite; ricevimento, al momento dell'ordine, di tutti i dati tecnici necessari alla realizzazione della soluzione ordinata; ricevimento, al momento dell'ordine, di un campione per ciascun tipo di prodotto da trattare."}, {"h": "Condizioni di pagamento", "p": "Ogni ritardo nel pagamento dell'acconto e delle altre rate pattuite comporta il blocco della produzione e il conseguente ritardo nella fornitura, senza alcuna responsabilità imputabile ad ANYMA."}, {"h": "Formazione, installazione e messa in servizio", "p": "ANYMA consiglia di avvalersi del proprio Servizio di Assistenza Tecnica per l'installazione e l'avviamento della macchina e per la formazione del personale del cliente. Il servizio è addebitato secondo il listino servizi ANYMA. La data dell'intervento deve essere pianificata in fase d'ordine e confermata entro 20 giorni dalla consegna della macchina."}, {"h": "Collaudo presso la ns. sede", "p": "Prima della spedizione un nostro tecnico eseguirà il collaudo della macchina, eventualmente alla presenza di un rappresentante del cliente. Qualora sia richiesta la presenza del cliente, i relativi costi di viaggio e alloggio sono a suo carico. Approvato il buon funzionamento, ANYMA richiederà l'accettazione scritta della macchina e le relative istruzioni di spedizione."}, {"h": "Campionature", "p": "La presente offerta è soggetta ad approvazione della Direzione Tecnica di ANYMA al ricevimento dei campioni dei prodotti da trattare (se non già disponibili). Il cliente deve comunque fornire, al momento dell'ordine, le campionature necessarie alla corretta progettazione della macchina. La macchinabilità di eventuali formati aggiuntivi non previsti in fase d'ordine è subordinata all'approvazione della Direzione Tecnica e può comportare cambi formato e/o modifiche con costi aggiuntivi e slittamento della data di consegna. I costi di invio delle campionature sono sempre a carico del cliente."}, {"h": "Responsabilità del cliente", "p": "Sono a cura e carico del cliente: tutte le opere civili e di stabilimento nei locali di installazione, il materiale di installazione, il personale di supporto durante l'installazione, i sistemi di sollevamento e il relativo personale, energia elettrica, aria compressa, il materiale per il collaudo e l'accettazione della macchina, detergenti, lubrificanti e ogni altro prodotto non specificato in offerta."}, {"h": "Condizioni tecniche", "p": "L'interfacciamento meccanico ed elettrico con le macchine a monte e a valle della fornitura ANYMA è a cura e carico del cliente. La fornitura sarà sviluppata secondo le specifiche tecniche ANYMA, salvo diverso accordo scritto. Eventuali layout e specifiche tecniche forniti in fase d'offerta sono soggetti a revisione in fase di progettazione esecutiva; qualora le modifiche incidano in modo rilevante sulla soluzione, ANYMA ne darà tempestiva comunicazione al cliente. Informazioni omesse o diverse da quelle rese disponibili dal cliente in fase d'offerta saranno considerate richieste di modifica, soggette ad approvazione della Direzione Tecnica e potenzialmente a pagamento."}, {"h": "Riservatezza", "p": "Tutte le informazioni e i documenti ricevuti da ANYMA – ad esempio l'offerta, il layout, ecc. – sono da considerarsi strettamente riservati e non divulgabili a terzi."}, {"h": "Foro competente", "p": "La fornitura è regolata dalla legge italiana. Per qualsiasi controversia relativa alla fornitura è competente in via esclusiva il Foro di Vicenza."}], "EN": [{"h": "Warranty", "p": "The warranty covers labour and spare parts for all components manufactured by ANYMA S.r.l. (hereinafter ANYMA), excluding parts subject to wear. Warranty parts are supplied ex ANYMA works. All costs related to any technician visit (travel time, travel expenses, board and lodging) are borne by the buyer. The warranty duration and start date are stated in the Terms and conditions of this offer. The good-functioning warranty is subject to the following conditions:\n- the products to be processed and related materials must comply with what was agreed at the time of order;\n- the products and materials actually used in production must comply with those used for machine testing;\n- machine operating conditions must comply with the operating manual;\n- ordinary maintenance must be carried out as described in the operating manual;\n- operators must have received adequate training on machine use."}, {"h": "Instruction and maintenance manual", "p": "The use and maintenance manual is supplied in a single (1) copy per machine and includes electrical and pneumatic diagrams, spare-part exploded views and the EU declaration of conformity according to Regulation (EU) 2023/1230 on machinery. Additional copies are supplied at € 150.00 each. Manuals for commercial devices integrated into the machine – therefore not manufactured by ANYMA – are available only in the languages provided by the relevant supplier."}, {"h": "Packing and transport", "p": "Not included in the machine price unless otherwise stated in the offer."}, {"h": "Delivery terms", "p": "Ex our works."}, {"h": "Goods unloading, installation and connection to utilities", "p": "To be carried out by and at the buyer's expense unless otherwise stated in the offer."}, {"h": "Delivery time", "p": "The delivery time stated in the offer is indicative and subject to: workload at the time of order; any optional items purchased; timely payment of the agreed instalments; receipt, at the time of order, of all technical data required to build the ordered solution; receipt, at the time of order, of a product sample for each type to be processed."}, {"h": "Payment conditions", "p": "Any delay in payment of the deposit or the other agreed instalments will cause a production hold and a consequent delay in supply, with no liability attributable to ANYMA."}, {"h": "Training, installation and start-up", "p": "ANYMA recommends using its Technical Assistance Service to install and start up the machine and to train the customer's personnel. The service is charged according to our service price list. The intervention date must be planned at the time of order and confirmed within 20 days of machine delivery."}, {"h": "Testing at our premises", "p": "Before shipment, our technician will test the machine, possibly in the presence of a customer representative. Should the customer's presence be requested, the related transport and lodging costs are at their expense. Once good functioning is approved, ANYMA will request written acceptance and the relevant shipping instructions."}, {"h": "Samples", "p": "This offer is subject to approval by ANYMA's technical management once samples of the products to be processed have been received (if not already available). The customer shall provide the samples needed for correct machine design at the time of order. Machinability of any additional formats not foreseen at the time of order is subject to Technical Management approval and may entail format changes and/or modifications with additional costs and a shift of the delivery date. Sample shipping costs are always borne by the customer."}, {"h": "Customer responsibilities", "p": "All civil and plant works in the installation premises, installation material, support personnel during installation, lifting systems and related personnel, electricity, compressed air, material to test and accept the machine, detergents, lubricants and any other product not specified in the offer are the responsibility and at the expense of the customer."}, {"h": "Technical conditions", "p": "Mechanical and electrical interfacing with machines upstream and downstream of the ANYMA supply is the responsibility and at the expense of the customer. The supply will be developed according to ANYMA technical specifications unless otherwise agreed in writing. Any layouts and technical specifications provided at the offer stage are subject to revision during detailed design; should changes significantly affect the solution, ANYMA will promptly inform the customer. Information omitted or differing from that made available by the customer at the offer stage will be considered change requests, subject to Technical Management approval and potentially chargeable."}, {"h": "Confidentiality", "p": "All information and documents received from ANYMA – e.g. the offer, the layout, etc. – are to be considered strictly confidential and may not be disclosed to third parties."}, {"h": "Jurisdiction", "p": "This supply is governed by Italian law. Any dispute relating to this supply shall be subject to the exclusive jurisdiction of the Court of Vicenza, Italy."}]};
+function offCgvClone(x){ return JSON.parse(JSON.stringify(x)); }
+// Copia delle condizioni nell'offerta (snapshot): le modifiche successive ai predefiniti non la toccano
+function offCgvSnapshot(){ var c=offCgvClone(offCgvValid(OFF_DEFAULTS.cgv)?OFF_DEFAULTS.cgv:OFF_CGV_SEED); c.data=new Date().toISOString().split('T')[0]; return c; }
+function offCgvInfo(){
+  var el=document.getElementById('ofw-cgv-info'); if(!el) return;
+  var c=OFF_WIZ.cgv;
+  if(!c){ el.innerHTML='<b>Predefiniti correnti</b> · offerta senza copia propria: il PDF usa i Termini predefiniti attuali'; return; }
+  el.innerHTML='Copia del <b>'+offFmtDate(c.data||'')+'</b> · '+Object.keys(OFF_I18N).map(function(k){ return k+' '+((c[k]||[]).length)+' voci'; }).join(' · ');
+}
+function offCgvRicarica(){
+  if(OFF_WIZ.cgv && !confirm('Sostituire le condizioni generali di questa offerta con quelle attuali dei Termini predefiniti?')) return;
+  OFF_WIZ.cgv=offCgvSnapshot(); offCgvInfo(); showToast('Condizioni ricaricate: salva l\'offerta per confermare');
+}
+function offCgvValid(c){ return c && typeof c==='object' && Object.keys(OFF_I18N).every(function(k){ return Array.isArray(c[k]); }); }
+OFF_DEFAULTS.cgv = offCgvClone(OFF_CGV_SEED);
+
+// ── Editor condizioni generali nei Termini predefiniti ──
+var _cgvdData=null, _cgvdLang='IT';
+function cgvdRender(){
+  var tabs=document.getElementById('cgvd-tabs'), list=document.getElementById('cgvd-list'); if(!tabs||!list||!_cgvdData) return;
+  tabs.innerHTML=Object.keys(OFF_I18N).map(function(k){ return '<button type="button" class="'+(k===_cgvdLang?'on':'')+'" onclick="cgvdTab(\''+k+'\')">'+k+' <span style="opacity:.6;font-weight:500">'+(_cgvdData[k]||[]).length+'</span></button>'; }).join('');
+  var arr=_cgvdData[_cgvdLang]||(_cgvdData[_cgvdLang]=[]);
+  list.innerHTML=arr.map(function(v,i){
+    return '<div class="cgvd-it"><div class="cgvd-ih"><span class="n">'+(i+1)+'</span>'
+      +'<input type="text" value="'+offEsc(v.h||'')+'" placeholder="Titolo" oninput="cgvdSet('+i+',\'h\',this.value)">'
+      +'<button type="button" title="Sposta su" onclick="cgvdMove('+i+',-1)" '+(i===0?'disabled':'')+'>▲</button>'
+      +'<button type="button" title="Sposta giù" onclick="cgvdMove('+i+',1)" '+(i===arr.length-1?'disabled':'')+'>▼</button>'
+      +'<button type="button" title="Elimina voce" onclick="cgvdDel('+i+')">✕</button></div>'
+      +'<textarea placeholder="Testo (righe con «- » = elenco puntato)" oninput="cgvdSet('+i+',\'p\',this.value)">'+offEsc(v.p||'')+'</textarea></div>';
+  }).join('') || '<div style="font-size:12px;color:var(--text3);padding:8px 2px">Nessuna voce in '+_cgvdLang+'.</div>';
+  if(window.anAutoGrowAll) anAutoGrowAll();
+}
+function cgvdTab(k){ _cgvdLang=k; cgvdRender(); }
+function cgvdSet(i,k,v){ var a=_cgvdData[_cgvdLang]; if(a&&a[i]) a[i][k]=v; }
+function cgvdAdd(){ _cgvdData[_cgvdLang].push({h:'',p:''}); cgvdRender(); var l=document.querySelectorAll('#cgvd-list .cgvd-ih input'); if(l.length) l[l.length-1].focus(); }
+function cgvdDel(i){ var a=_cgvdData[_cgvdLang], v=a[i]; if(!v) return; if(((v.h||'')+(v.p||'')).trim() && !confirm('Eliminare la voce «'+(v.h||'senza titolo')+'» ('+_cgvdLang+')?')) return; a.splice(i,1); cgvdRender(); }
+function cgvdMove(i,d){ var a=_cgvdData[_cgvdLang], j=i+d; if(j<0||j>=a.length) return; var x=a[i]; a[i]=a[j]; a[j]=x; cgvdRender(); }
 
 function offDefaultsClose(){
   document.getElementById('off-def-overlay').classList.remove('open');
@@ -4996,6 +5066,7 @@ function offDefaultsOpen(){
   document.getElementById('def-f-porto').value = d.porto || '';
   document.getElementById('def-f-imballo').value = d.imballo || '';
   document.getElementById('def-f-pagamenti').value = d.pagamenti || '';
+  _cgvdData = offCgvClone(offCgvValid(d.cgv) ? d.cgv : OFF_CGV_SEED); _cgvdLang='IT'; cgvdRender();
   document.getElementById('off-def-overlay').classList.add('open');
   document.getElementById('off-def-modal').classList.add('open');
 }
@@ -5013,7 +5084,10 @@ async function offDefaultsSave(){
     vittoAlloggio:g('def-f-vittoalloggio').trim(),
     porto:        g('def-f-porto').trim(),
     imballo:      g('def-f-imballo').trim(),
-    pagamenti:    g('def-f-pagamenti')
+    pagamenti:    g('def-f-pagamenti'),
+    cgv:          (function(){ var c=offCgvClone(_cgvdData||OFF_DEFAULTS.cgv||OFF_CGV_SEED);
+                    Object.keys(c).forEach(function(k){ c[k]=(c[k]||[]).map(function(v){ return {h:(v.h||'').trim(), p:(v.p||'').replace(/\s+$/,'')}; }).filter(function(v){ return v.h||v.p; }); });
+                    return c; })()
   };
   try{
     const tok = await anGetToken();
@@ -5239,6 +5313,7 @@ async function offLoad(){
         try{
           const cfg = JSON.parse(f.ContenutoJSON||'{}');
           if(cfg && cfg.__defaults) Object.assign(OFF_DEFAULTS, cfg.__defaults);
+          if(!offCgvValid(OFF_DEFAULTS.cgv)) OFF_DEFAULTS.cgv = Object.assign(offCgvClone(OFF_CGV_SEED), OFF_DEFAULTS.cgv||{});
         }catch(e){ console.warn('Default offerta non leggibili:', e); }
         return;
       }
@@ -5755,6 +5830,7 @@ async function offNuova(id){
     document.getElementById('off-f-email').value = '';
     offLangOptions('IT');
     document.getElementById('off-f-vsrif').value = '';
+    OFF_WIZ.cgv = offCgvSnapshot(); offCgvInfo();
     document.getElementById('off-f-stato').value = 'Bozza';
     document.getElementById('off-f-validita').value = OFF_DEFAULTS.validita;
     document.getElementById('off-f-consegna').value = OFF_DEFAULTS.consegna;
@@ -5820,6 +5896,7 @@ function offPopolaForm(o){
   try { contenuto = JSON.parse(o.contenuto||'{}'); } catch(e){ console.warn('JSON parse error',e); }
   offLangOptions(contenuto.lingua || o.lingua);
   document.getElementById('off-f-vsrif').value = contenuto.vsRif || '';
+  OFF_WIZ.cgv = offCgvValid(contenuto.cgv) ? offCgvClone(contenuto.cgv) : null; offCgvInfo();
 
   // Carica termini estesi da contenuto.termini (nuova struttura v140)
   const term = contenuto.termini || {};
@@ -6177,6 +6254,7 @@ async function offSalva(genPdf){
     version: 2,
     lingua: _lang,
     vsRif: document.getElementById('off-f-vsrif').value.trim(),
+    cgv: OFF_WIZ.cgv || undefined,
     macrogruppi: OFF_WIZ.macrogruppi.map(mg=>({
       title: mg.title,
       items: mg.items.map(it=>it.text).filter(t=>t!=null)
@@ -6338,6 +6416,7 @@ async function offCreaDaTemplate(tmplId){
   document.getElementById('off-f-email').value = '';
   offLangOptions('IT');
   document.getElementById('off-f-vsrif').value = '';
+  OFF_WIZ.cgv = offCgvSnapshot(); offCgvInfo();
   document.getElementById('off-f-stato').value = 'Bozza';
   document.getElementById('off-f-validita').value = tmpl.data.validita || 60;
   document.getElementById('off-f-consegna').value = tmpl.data.consegna || '';
@@ -6414,6 +6493,7 @@ async function offGeneraPDF(id){
       data:        off.data || '',
       lingua:      offLang(contenuto.lingua || off.lingua),
       vsRif:       contenuto.vsRif || '',
+      cgv:         offCgvValid(contenuto.cgv) ? contenuto.cgv : null,
       totale:      (off.totale != null ? off.totale : 0),
       macrogruppi: macrogruppi,
       quotazione:  quotazione,
@@ -6788,88 +6868,26 @@ table.doc{width:100%;border-collapse:collapse}
   }
   // Le note interne dell'offerta non vanno nel PDF
   // ===== CONDIZIONI GENERALI DI VENDITA (standard ANYMA) =====
-  var CGV_IT = [
-    { h:"Garanzia",
-      p:"La garanzia copre la manodopera e i ricambi di tutte le parti costruite da ANYMA S.r.l. (di seguito ANYMA), esclusi i materiali soggetti a usura. La resa del materiale in garanzia è franco sede ANYMA. Tutti i costi relativi all'eventuale intervento del tecnico (ore di viaggio, spese di viaggio, vitto e alloggio) sono a carico dell'acquirente. La durata e la decorrenza della garanzia sono indicate nei Termini e condizioni della presente offerta. La garanzia di buon funzionamento è subordinata al rispetto delle seguenti condizioni:",
-      bullets:[
-        "i prodotti da confezionare e i relativi materiali devono essere conformi a quanto concordato in fase d'ordine;",
-        "i prodotti e i materiali effettivamente utilizzati in produzione devono essere conformi a quelli inviati per il collaudo della macchina;",
-        "le condizioni di utilizzo della macchina devono essere conformi a quanto riportato nel manuale d'uso;",
-        "la manutenzione ordinaria deve essere effettuata come riportato nel manuale d'uso;",
-        "gli operatori devono aver ricevuto adeguata formazione sull'uso della macchina."
-      ] },
-    { h:"Manuale di istruzione e manutenzione",
-      p:"Il manuale d'uso e manutenzione è fornito in singola (1) copia per ogni macchina e comprende gli schemi elettrici e pneumatici, gli esplosi dei ricambi e la dichiarazione di conformità alla Direttiva Macchine 2006/42/CE. Eventuali copie aggiuntive saranno fornite al costo di € 150,00 cadauna. I manuali dei dispositivi commerciali eventualmente integrati nella macchina – quindi non prodotti da ANYMA – sono disponibili nelle sole lingue messe a disposizione dal relativo fornitore." },
-    { h:"Imballo e trasporto",
-      p:"Non sono inclusi nel prezzo della macchina se non diversamente indicato in offerta." },
-    { h:"Termine di consegna (resa)",
-      p:"Franco nostra sede." },
-    { h:"Scarico della merce, installazione e connessione alle utenze",
-      p:"Da eseguire a cura e carico dell'acquirente se non diversamente indicato in offerta." },
-    { h:"Data di consegna",
-      p:"Il tempo di consegna indicato in offerta è indicativo e subordinato a: carico di lavoro al momento dell'ordine; eventuali optional acquistati; puntuale pagamento delle rate pattuite; ricevimento, al momento dell'ordine, di tutti i dati tecnici necessari alla realizzazione della soluzione ordinata; ricevimento, al momento dell'ordine, di un campione di prodotto per ciascuna tipologia da trattare." },
-    { h:"Condizioni di pagamento",
-      p:"Ogni ritardo nel pagamento dell'acconto e delle altre rate pattuite comporterà un blocco della produzione e un conseguente ritardo nella fornitura, senza che nulla sia imputabile ad ANYMA." },
-    { h:"Formazione, installazione e messa in produzione",
-      p:"ANYMA suggerisce di avvalersi del proprio Servizio di Assistenza Tecnica per l'installazione, l'avviamento della macchina e l'addestramento del personale del cliente. Il servizio sarà prestato da un tecnico specializzato a un prezzo da definire in base alla località e ai servizi richiesti. La data di intervento dovrà essere pianificata in fase d'ordine e confermata entro 20 giorni dalla consegna della macchina." },
-    { h:"Collaudo presso ns. sede",
-      p:"Prima della spedizione un nostro tecnico effettuerà il collaudo della macchina, eventualmente alla presenza di un rappresentante del cliente per accettazione. Qualora sia richiesta la presenza del cliente, i relativi costi di trasporto e alloggio sono a suo carico. Approvato il buon funzionamento della macchina, ANYMA richiederà conferma scritta di accettazione e le relative istruzioni di spedizione." },
-    { h:"Campionature",
-      p:"La presente offerta è soggetta ad approvazione della direzione tecnica di ANYMA una volta ricevuti i campioni dei prodotti da trattare (se non già disponibili). Il cliente dovrà fornire le campionature necessarie alla corretta progettazione della macchina al momento dell'ordine. La lavorabilità di eventuali formati aggiuntivi non previsti al momento dell'ordine è subordinata all'approvazione della Direzione Tecnica e potrebbe comportare cambi formato e/o modifiche alla soluzione con costi aggiuntivi e spostamento della data di consegna. I costi di invio delle campionature sono sempre a carico del cliente." },
-    { h:"Responsabilità del cliente",
-      p:"Tutti i lavori civili e di stabilimento nei locali di installazione, il materiale d'installazione, il personale di supporto in fase di installazione, i sistemi di sollevamento e il relativo personale, l'energia elettrica, l'aria compressa, il materiale per testare e accettare la macchina, i detergenti, i lubrificanti e ogni altro prodotto non specificato in offerta sono a cura e carico del cliente." },
-    { h:"Condizioni tecniche",
-      p:"L'interfacciamento meccanico ed elettrico con le macchine a monte e a valle della fornitura ANYMA è a cura e carico del cliente. La fornitura sarà sviluppata secondo le specifiche tecniche ANYMA, se non diversamente concordato per iscritto. Eventuali layout e specifiche fornite in fase di offerta sono soggetti a revisione durante la progettazione di dettaglio; qualora le modifiche dovessero impattare in modo importante sulla soluzione, ANYMA ne informerà tempestivamente il cliente. Eventuali informazioni omesse o diverse da quelle rese disponibili dal cliente in fase d'offerta saranno considerate richieste di modifica, subordinate all'approvazione della Direzione Tecnica e potenzialmente onerose." },
-    { h:"Segretezza",
-      p:"Tutte le informazioni e i documenti ricevuti da ANYMA – ad esempio l'offerta, il layout, ecc. – sono da considerarsi strettamente confidenziali e non divulgabili." },
-    { h:"Foro competente",
-      p:"Per qualsiasi controversia relativa alla fornitura in oggetto è competente il Foro di Vicenza." }
-  ];
-  var CGV_EN = [
-    { h:"Warranty",
-      p:"The warranty covers labour and spare parts for all components manufactured by ANYMA S.r.l. (hereinafter ANYMA), excluding parts subject to wear. Warranty parts are supplied ex ANYMA works. All costs related to any technician visit (travel time, travel expenses, board and lodging) are borne by the buyer. The warranty duration and start date are stated in the Terms and conditions of this offer. The good-functioning warranty is subject to the following conditions:",
-      bullets:[
-        "the products to be packaged and related materials must comply with what was agreed at the time of order;",
-        "the products and materials actually used in production must comply with those sent for machine testing;",
-        "machine operating conditions must comply with the operating manual;",
-        "ordinary maintenance must be carried out as described in the operating manual;",
-        "operators must have received adequate training on machine use."
-      ] },
-    { h:"Instruction and maintenance manual",
-      p:"The use and maintenance manual is supplied in a single (1) copy per machine and includes electrical and pneumatic diagrams, spare-part exploded views and the declaration of conformity to Machinery Directive 2006/42/EC. Additional copies are supplied at € 150.00 each. Manuals for commercial devices integrated into the machine – therefore not manufactured by ANYMA – are available only in the languages provided by the relevant supplier." },
-    { h:"Packing and transport",
-      p:"Not included in the machine price unless otherwise stated in the offer." },
-    { h:"Delivery terms",
-      p:"Ex our works." },
-    { h:"Goods unloading, installation and connection to utilities",
-      p:"To be carried out by and at the buyer's expense unless otherwise stated in the offer." },
-    { h:"Delivery time",
-      p:"The delivery time stated in the offer is indicative and subject to: workload at the time of order; any optional items purchased; timely payment of the agreed instalments; receipt, at the time of order, of all technical data required to build the ordered solution; receipt, at the time of order, of a product sample for each type to be processed." },
-    { h:"Payment conditions",
-      p:"Any delay in payment of the deposit or the other agreed instalments will cause a production hold and a consequent delay in supply, with no liability attributable to ANYMA." },
-    { h:"Training, installation and start-up",
-      p:"ANYMA recommends using its Technical Assistance Service to install and start up the machine and to train the customer's personnel. The service will be provided by a specialised technician at a price to be defined based on location and requested services. The intervention date must be planned at the time of order and confirmed within 20 days of machine delivery." },
-    { h:"Testing at our premises",
-      p:"Before shipment, our technician will test the machine, possibly in the presence of a customer representative for acceptance. Should the customer's presence be requested, the related transport and lodging costs are at their expense. Once good functioning is approved, ANYMA will request written acceptance and the relevant shipping instructions." },
-    { h:"Samples",
-      p:"This offer is subject to approval by ANYMA's technical management once samples of the products to be processed have been received (if not already available). The customer shall provide the samples needed for correct machine design at the time of order. Machinability of any additional formats not foreseen at the time of order is subject to Technical Management approval and may entail format changes and/or modifications with additional costs and a shift of the delivery date. Sample shipping costs are always borne by the customer." },
-    { h:"Customer responsibilities",
-      p:"All civil and plant works in the installation premises, installation material, support personnel during installation, lifting systems and related personnel, electricity, compressed air, material to test and accept the machine, detergents, lubricants and any other product not specified in the offer are the responsibility and at the expense of the customer." },
-    { h:"Technical conditions",
-      p:"Mechanical and electrical interfacing with machines upstream and downstream of the ANYMA supply is the responsibility and at the expense of the customer. The supply will be developed according to ANYMA technical specifications unless otherwise agreed in writing. Any layouts and technical specifications provided at the offer stage are subject to revision during detailed design; should changes significantly affect the solution, ANYMA will promptly inform the customer. Information omitted or differing from that made available by the customer at the offer stage will be considered change requests, subject to Technical Management approval and potentially chargeable." },
-    { h:"Confidentiality",
-      p:"All information and documents received from ANYMA – e.g. the offer, the layout, etc. – are to be considered strictly confidential and non-disclosable." },
-    { h:"Jurisdiction",
-      p:"Any dispute relating to this supply shall be subject to the jurisdiction of the Court of Vicenza, Italy." }
-  ];
-  var CGV = (LANG==='EN') ? CGV_EN : CGV_IT;
+  // Condizioni generali: copia salvata nell'offerta, altrimenti Termini predefiniti (niente più testi fissi nel codice)
+  var _cgvSrc = (d.cgv && Array.isArray(d.cgv[LANG])) ? d.cgv[LANG]
+             : (offCgvValid(OFF_DEFAULTS.cgv) && OFF_DEFAULTS.cgv[LANG]) ? OFF_DEFAULTS.cgv[LANG] : (OFF_CGV_SEED[LANG]||[]);
+  // testo: righe "- " → elenco puntato, le altre → paragrafo
+  // blocchi nell'ordine scritto: paragrafi ed elenchi puntati
+  var CGV = _cgvSrc.map(function(v){
+    var html='', ul=null;
+    String(v.p||'').split('\n').forEach(function(l){
+      var t=l.trim(); if(!t){ return; }
+      if(/^[-–•]\s+/.test(t)){ (ul=ul||[]).push(t.replace(/^[-–•]\s+/,'')); return; }
+      if(ul){ html+='<ul class="cgv-b">'+ul.map(function(b){return '<li>'+escHtml(b)+'</li>';}).join('')+'</ul>'; ul=null; }
+      html+='<div class="cgv-p">'+escHtml(t)+'</div>';
+    });
+    if(ul) html+='<ul class="cgv-b">'+ul.map(function(b){return '<li>'+escHtml(b)+'</li>';}).join('')+'</ul>';
+    return { h:(v.h||'').trim(), html:html };
+  }).filter(function(v){ return v.h || v.html; });
   var cgvTitle = L.cgvTitle;
   var cgv = '<div class="cgv">'+chTitle(cgvTitle)+'<div class="cgv-cols">';
   CGV.forEach(function(v){
-    cgv += '<div class="cgv-item"><div class="cgv-h">'+escHtml(v.h)+'</div>';
-    if(v.p) cgv += '<div class="cgv-p">'+escHtml(v.p)+'</div>';
-    if(v.bullets) cgv += '<ul class="cgv-b">'+v.bullets.map(function(b){return '<li>'+escHtml(b)+'</li>';}).join('')+'</ul>';
-    cgv += '</div>';
+    cgv += '<div class="cgv-item">'+(v.h?'<div class="cgv-h">'+escHtml(v.h)+'</div>':'')+v.html+'</div>';
   });
   cgv += '</div></div>';
   commercial += '<div class="saluti">'+L.saluti+'</div>';
