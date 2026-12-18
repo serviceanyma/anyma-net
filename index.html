@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANYMA-NET</title>
-<script>const APP_VERSION = 'v197';</script>
+<script>const APP_VERSION = 'v198';</script>
 <!-- ANYMA Design System: colori, misure e componenti condivisi con Rapportini -->
 <link href="https://serviceanyma.github.io/anyma-ds/anyma-ds.css" rel="stylesheet">
 <style>
@@ -146,6 +146,9 @@ main{
 .off-form-hdr .off-fld input,.off-form-hdr .off-fld textarea{width:100%;box-sizing:border-box}
 .ofw-cgv{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--border2);border-radius:var(--radius-sm,7px);padding:10px 14px;font-size:12px;color:var(--text2)}
 .ofw-cgv b{color:var(--text)}
+.defl-bar{position:sticky;top:-1px;z-index:2;background:var(--bg1,var(--bg));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 12px;margin-bottom:6px;border-bottom:1px solid var(--border)}
+.defl-lang{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.defl-lang>span{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3)}
 .cgvd{margin-top:16px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px}
 .cgvd-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
 .cgvd-t{font-size:13px;font-weight:700;color:var(--text)}
@@ -1819,7 +1822,11 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
       </button>
     </div>
     <div class="off-mod-body">
-      <p style="margin:0 0 12px;font-size:12px;color:var(--txt2)">Questi valori vengono precompilati in ogni nuova offerta. Le modifiche sono salvate su SharePoint e condivise; le offerte già create non cambiano.</p>
+      <div class="defl-bar">
+        <p style="margin:0;font-size:12px;color:var(--txt2)">Precompilati in ogni nuova offerta nella sua lingua. Salvati su SharePoint e condivisi; le offerte già create non cambiano.</p>
+        <div class="defl-lang"><span>Lingua</span><div class="cgvd-tabs" id="defl-tabs"></div></div>
+      </div>
+      <div class="cgvd-t" style="margin:4px 0 8px">Termini e condizioni <span id="defl-lbl" style="color:var(--text3);font-weight:600"></span></div>
       <div class="off-form-hdr">
         <div class="off-fld">
           <label>Validità offerta (giorni)</label>
@@ -1872,8 +1879,7 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
       </div>
       <div class="cgvd">
         <div class="cgvd-h">
-          <div><div class="cgvd-t">Condizioni generali di vendita</div><div class="cgvd-d">Copiate in ogni nuova offerta nella sua lingua. Righe che iniziano con «- » = elenco puntato.</div></div>
-          <div class="cgvd-tabs" id="cgvd-tabs"></div>
+          <div><div class="cgvd-t">Condizioni generali di vendita <span id="cgvd-lbl" style="color:var(--text3);font-weight:600"></span></div><div class="cgvd-d">Copiate in ogni nuova offerta. Righe che iniziano con «- » = elenco puntato.</div></div>
         </div>
         <div id="cgvd-list"></div>
         <button type="button" class="off-add-punto" onclick="cgvdAdd()">+ Aggiungi voce</button>
@@ -4962,7 +4968,23 @@ function offNumFmt(n,mil,dec){
   var p=n.toFixed(2).split('.');
   return (neg?'-':'')+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,mil)+dec+p[1];
 }
-function offDefaultsLang(lang){ return lang==='IT' ? OFF_DEFAULTS : Object.assign({}, OFF_DEFAULTS, (OFF_I18N[lang]||{}).defaults||{}); }
+// Termini predefiniti per lingua: OFF_DEFAULTS.termini = {IT:{...}, EN:{...}}. Le chiavi piatte di OFF_DEFAULTS restano = IT (compatibilità).
+var OFF_TERM_KEYS = ['validita','consegna','garanzia','prezzi','collaudo','installazione','tariffa','trasporto','vittoAlloggio','porto','imballo','pagamenti'];
+function offTermPick(src){ var o={}; OFF_TERM_KEYS.forEach(function(k){ if(src && src[k]!=null) o[k]=src[k]; }); return o; }
+function offTermNormalize(){
+  var t = (OFF_DEFAULTS.termini && typeof OFF_DEFAULTS.termini==='object') ? OFF_DEFAULTS.termini : {};
+  if(!t.IT) t.IT = offTermPick(OFF_DEFAULTS);                       // config vecchia: IT dalle chiavi piatte
+  Object.keys(OFF_I18N).forEach(function(k){
+    if(k==='IT') return;
+    if(!t[k]) t[k] = Object.assign({validita:t.IT.validita}, (OFF_I18N[k]||{}).defaults||{}); // testi iniziali della lingua
+  });
+  OFF_DEFAULTS.termini = t;
+}
+function offDefaultsLang(lang){
+  if(!OFF_DEFAULTS.termini) offTermNormalize();
+  var t=OFF_DEFAULTS.termini;
+  return Object.assign({}, t.IT||{}, t[offLang(lang)]||{});
+}
 function offLang(v){
   var x=String(v||'').trim().toUpperCase(); if(!x) return 'IT';
   if(OFF_I18N[x]) return x;
@@ -4974,19 +4996,33 @@ function offLangOptions(sel){
   el.innerHTML=Object.keys(OFF_I18N).map(function(k){ return '<option value="'+k+'">'+OFF_I18N[k]._name+'</option>'; }).join('');
   el.value=offLang(sel); el.dataset.prev=el.value;
 }
-var OFF_TERM_FIELDS = {consegna:'off-f-consegna',garanzia:'off-f-garanzia',prezzi:'off-f-prezzi',collaudo:'off-f-collaudo',installazione:'off-f-installazione',
+var OFF_TERM_LBL = {validita:'Validità',consegna:'Consegna',garanzia:'Garanzia',prezzi:'Prezzi',collaudo:'Collaudo',installazione:'Installazione',
+  tariffa:'Tariffa assistenza',trasporto:'Trasporto',vittoAlloggio:'Vitto e alloggio',porto:'Porto',imballo:'Imballo',pagamenti:'Termini di pagamento'};
+// Precompila i termini dell'offerta con i predefiniti della lingua
+function offFillTermini(lang){
+  var d=offDefaultsLang(lang);
+  Object.keys(OFF_TERM_FIELDS).forEach(function(k){ var f=document.getElementById(OFF_TERM_FIELDS[k]); if(f && d[k]!=null) f.value=d[k]; });
+}
+var OFF_TERM_FIELDS = {validita:'off-f-validita',consegna:'off-f-consegna',garanzia:'off-f-garanzia',prezzi:'off-f-prezzi',collaudo:'off-f-collaudo',installazione:'off-f-installazione',
   tariffa:'off-f-tariffa',trasporto:'off-f-trasporto',vittoAlloggio:'off-f-vittoalloggio',porto:'off-f-porto',imballo:'off-f-imballo',pagamenti:'off-f-pagamenti'};
-// Cambio lingua: sostituisce solo i testi rimasti uguali allo standard della lingua precedente (o vuoti). I testi scritti a mano restano.
+// Cambio lingua: i termini rimasti uguali al predefinito della lingua precedente (o vuoti) passano alla nuova lingua.
+// Se ci sono campi modificati a mano chiede conferma prima di sovrascriverli.
 function offLinguaCambiata(){
   var el=document.getElementById('off-f-lingua'); if(!el) return;
   var da=offLang(el.dataset.prev||'IT'), a=offLang(el.value); el.dataset.prev=a;
   if(da===a) return;
-  var dDa=offDefaultsLang(da), dA=offDefaultsLang(a), n=0;
+  var dDa=offDefaultsLang(da), dA=offDefaultsLang(a), n=0, liberi=[], mod=[];
   Object.keys(OFF_TERM_FIELDS).forEach(function(k){
-    var f=document.getElementById(OFF_TERM_FIELDS[k]); if(!f) return;
-    var v=(f.value||'').trim();
-    if((!v || v===String(dDa[k]||'').trim()) && dA[k]!=null && v!==String(dA[k]).trim()){ f.value=dA[k]; n++; }
+    var f=document.getElementById(OFF_TERM_FIELDS[k]); if(!f || dA[k]==null) return;
+    var v=String(f.value||'').trim(), nv=String(dA[k]).trim();
+    if(v===nv) return;
+    if(!v || v===String(dDa[k]==null?'':dDa[k]).trim()) liberi.push(k); else mod.push(k);
   });
+  var sovr=false;
+  if(mod.length) sovr=confirm('Lingua '+OFF_I18N[a]._name+': '+mod.length+' campi dei termini sono stati modificati a mano:\n\n• '
+    +mod.map(function(k){return OFF_TERM_LBL[k]||k;}).join('\n• ')
+    +'\n\nOK = sovrascrivili con i predefiniti '+a+'\nAnnulla = lasciali come sono (aggiorno solo gli altri)');
+  liberi.concat(sovr?mod:[]).forEach(function(k){ document.getElementById(OFF_TERM_FIELDS[k]).value=dA[k]; n++; });
   var tDa=OFF_I18N[da].mgTitoli||[], tA=OFF_I18N[a].mgTitoli||[];
   (OFF_WIZ.macrogruppi||[]).forEach(function(mg){ var i=tDa.indexOf((mg.title||'').trim()); if(i>=0&&tA[i]){ mg.title=tA[i]; n++; } });
   if(n){ try{ offRenderMacrogruppi(); }catch(e){} try{ ofwUpdate(); }catch(e){} }
@@ -5025,12 +5061,23 @@ function offCgvRicarica(){
 }
 function offCgvValid(c){ return c && typeof c==='object' && Object.keys(OFF_I18N).every(function(k){ return Array.isArray(c[k]); }); }
 OFF_DEFAULTS.cgv = offCgvClone(OFF_CGV_SEED);
+offTermNormalize();
 
 // ── Editor condizioni generali nei Termini predefiniti ──
 var _cgvdData=null, _cgvdLang='IT';
+var _defTerm=null;
+var DEF_TERM_IDS={validita:'def-f-validita',consegna:'def-f-consegna',garanzia:'def-f-garanzia',prezzi:'def-f-prezzi',collaudo:'def-f-collaudo',installazione:'def-f-installazione',
+  tariffa:'def-f-tariffa',trasporto:'def-f-trasporto',vittoAlloggio:'def-f-vittoalloggio',porto:'def-f-porto',imballo:'def-f-imballo',pagamenti:'def-f-pagamenti'};
+function defTermFlush(){ if(!_defTerm) return; var o=_defTerm[_cgvdLang]||(_defTerm[_cgvdLang]={});
+  Object.keys(DEF_TERM_IDS).forEach(function(k){ var e=document.getElementById(DEF_TERM_IDS[k]); if(e) o[k]= k==='validita' ? (parseInt(e.value)||60) : e.value; }); }
+function defTermLoad(){ var o=(_defTerm&&_defTerm[_cgvdLang])||{};
+  Object.keys(DEF_TERM_IDS).forEach(function(k){ var e=document.getElementById(DEF_TERM_IDS[k]); if(e) e.value = o[k]!=null ? o[k] : (k==='validita'?60:''); }); }
+function defLangTab(k){ defTermFlush(); _cgvdLang=k; defTermLoad(); cgvdRender(); }
 function cgvdRender(){
-  var tabs=document.getElementById('cgvd-tabs'), list=document.getElementById('cgvd-list'); if(!tabs||!list||!_cgvdData) return;
-  tabs.innerHTML=Object.keys(OFF_I18N).map(function(k){ return '<button type="button" class="'+(k===_cgvdLang?'on':'')+'" onclick="cgvdTab(\''+k+'\')">'+k+' <span style="opacity:.6;font-weight:500">'+(_cgvdData[k]||[]).length+'</span></button>'; }).join('');
+  var tabs=document.getElementById('defl-tabs'), list=document.getElementById('cgvd-list'); if(!tabs||!list||!_cgvdData) return;
+  tabs.innerHTML=Object.keys(OFF_I18N).map(function(k){ return '<button type="button" class="'+(k===_cgvdLang?'on':'')+'" onclick="defLangTab(\''+k+'\')">'+k+'</button>'; }).join('');
+  var _ln=' · '+((OFF_I18N[_cgvdLang]||{})._name||_cgvdLang);
+  var l1=document.getElementById('defl-lbl'), l2=document.getElementById('cgvd-lbl'); if(l1) l1.textContent=_ln; if(l2) l2.textContent=_ln+' · '+((_cgvdData[_cgvdLang]||[]).length)+' voci';
   var arr=_cgvdData[_cgvdLang]||(_cgvdData[_cgvdLang]=[]);
   list.innerHTML=arr.map(function(v,i){
     return '<div class="cgvd-it"><div class="cgvd-ih"><span class="n">'+(i+1)+'</span>'
@@ -5042,7 +5089,7 @@ function cgvdRender(){
   }).join('') || '<div style="font-size:12px;color:var(--text3);padding:8px 2px">Nessuna voce in '+_cgvdLang+'.</div>';
   if(window.anAutoGrowAll) anAutoGrowAll();
 }
-function cgvdTab(k){ _cgvdLang=k; cgvdRender(); }
+function cgvdTab(k){ defLangTab(k); }
 function cgvdSet(i,k,v){ var a=_cgvdData[_cgvdLang]; if(a&&a[i]) a[i][k]=v; }
 function cgvdAdd(){ _cgvdData[_cgvdLang].push({h:'',p:''}); cgvdRender(); var l=document.querySelectorAll('#cgvd-list .cgvd-ih input'); if(l.length) l[l.length-1].focus(); }
 function cgvdDel(i){ var a=_cgvdData[_cgvdLang], v=a[i]; if(!v) return; if(((v.h||'')+(v.p||'')).trim() && !confirm('Eliminare la voce «'+(v.h||'senza titolo')+'» ('+_cgvdLang+')?')) return; a.splice(i,1); cgvdRender(); }
@@ -5054,41 +5101,24 @@ function offDefaultsClose(){
 }
 function offDefaultsOpen(){
   const d = OFF_DEFAULTS;
-  document.getElementById('def-f-validita').value = d.validita;
-  document.getElementById('def-f-consegna').value = d.consegna || '';
-  document.getElementById('def-f-garanzia').value = d.garanzia || '';
-  document.getElementById('def-f-prezzi').value = d.prezzi || '';
-  document.getElementById('def-f-collaudo').value = d.collaudo || '';
-  document.getElementById('def-f-installazione').value = d.installazione || '';
-  document.getElementById('def-f-tariffa').value = d.tariffa || '';
-  document.getElementById('def-f-trasporto').value = d.trasporto || '';
-  document.getElementById('def-f-vittoalloggio').value = d.vittoAlloggio || '';
-  document.getElementById('def-f-porto').value = d.porto || '';
-  document.getElementById('def-f-imballo').value = d.imballo || '';
-  document.getElementById('def-f-pagamenti').value = d.pagamenti || '';
-  _cgvdData = offCgvClone(offCgvValid(d.cgv) ? d.cgv : OFF_CGV_SEED); _cgvdLang='IT'; cgvdRender();
+  if(!d.termini) offTermNormalize();
+  _defTerm = JSON.parse(JSON.stringify(d.termini));
+  _cgvdLang='IT'; defTermLoad();
+  _cgvdData = offCgvClone(offCgvValid(d.cgv) ? d.cgv : OFF_CGV_SEED); cgvdRender();
   document.getElementById('off-def-overlay').classList.add('open');
   document.getElementById('off-def-modal').classList.add('open');
 }
 async function offDefaultsSave(){
-  const g = id => (document.getElementById(id).value || '');
-  OFF_DEFAULTS = {
-    validita:     parseInt(g('def-f-validita')) || 60,
-    consegna:     g('def-f-consegna').trim(),
-    garanzia:     g('def-f-garanzia').trim(),
-    prezzi:       g('def-f-prezzi').trim(),
-    collaudo:     g('def-f-collaudo').trim(),
-    installazione:g('def-f-installazione').trim(),
-    tariffa:      g('def-f-tariffa').trim(),
-    trasporto:    g('def-f-trasporto').trim(),
-    vittoAlloggio:g('def-f-vittoalloggio').trim(),
-    porto:        g('def-f-porto').trim(),
-    imballo:      g('def-f-imballo').trim(),
-    pagamenti:    g('def-f-pagamenti'),
+  defTermFlush();
+  const termini = {};
+  Object.keys(_defTerm||{}).forEach(function(k){ const o=_defTerm[k]||{}; termini[k]={};
+    OFF_TERM_KEYS.forEach(function(f){ termini[k][f] = f==='validita' ? (parseInt(o[f])||60) : (f==='pagamenti' ? String(o[f]||'') : String(o[f]||'').trim()); }); });
+  OFF_DEFAULTS = Object.assign({}, termini.IT || {}, {
+    termini:      termini,
     cgv:          (function(){ var c=offCgvClone(_cgvdData||OFF_DEFAULTS.cgv||OFF_CGV_SEED);
                     Object.keys(c).forEach(function(k){ c[k]=(c[k]||[]).map(function(v){ return {h:(v.h||'').trim(), p:(v.p||'').replace(/\s+$/,'')}; }).filter(function(v){ return v.h||v.p; }); });
                     return c; })()
-  };
+  });
   try{
     const tok = await anGetToken();
     if(!tok){ showToast('Token scaduto'); return; }
@@ -5314,6 +5344,8 @@ async function offLoad(){
           const cfg = JSON.parse(f.ContenutoJSON||'{}');
           if(cfg && cfg.__defaults) Object.assign(OFF_DEFAULTS, cfg.__defaults);
           if(!offCgvValid(OFF_DEFAULTS.cgv)) OFF_DEFAULTS.cgv = Object.assign(offCgvClone(OFF_CGV_SEED), OFF_DEFAULTS.cgv||{});
+          if(!(cfg && cfg.__defaults && cfg.__defaults.termini)) OFF_DEFAULTS.termini = null;
+          offTermNormalize();
         }catch(e){ console.warn('Default offerta non leggibili:', e); }
         return;
       }
@@ -5832,18 +5864,7 @@ async function offNuova(id){
     document.getElementById('off-f-vsrif').value = '';
     OFF_WIZ.cgv = offCgvSnapshot(); offCgvInfo();
     document.getElementById('off-f-stato').value = 'Bozza';
-    document.getElementById('off-f-validita').value = OFF_DEFAULTS.validita;
-    document.getElementById('off-f-consegna').value = OFF_DEFAULTS.consegna;
-    document.getElementById('off-f-garanzia').value = OFF_DEFAULTS.garanzia;
-    document.getElementById('off-f-prezzi').value = OFF_DEFAULTS.prezzi;
-    document.getElementById('off-f-collaudo').value = OFF_DEFAULTS.collaudo;
-    document.getElementById('off-f-installazione').value = OFF_DEFAULTS.installazione;
-    document.getElementById('off-f-tariffa').value = OFF_DEFAULTS.tariffa;
-    document.getElementById('off-f-trasporto').value = OFF_DEFAULTS.trasporto;
-    document.getElementById('off-f-vittoalloggio').value = OFF_DEFAULTS.vittoAlloggio;
-    document.getElementById('off-f-porto').value = OFF_DEFAULTS.porto;
-    document.getElementById('off-f-imballo').value = OFF_DEFAULTS.imballo;
-    document.getElementById('off-f-pagamenti').value = OFF_DEFAULTS.pagamenti;
+    offFillTermini(document.getElementById('off-f-lingua').value);
     document.getElementById('off-f-note').value = '';
     offAggiornaContatti();
     // Macrogruppi predefiniti per nuova offerta (skeleton minimo - editabili)
@@ -5878,6 +5899,8 @@ async function offNuova(id){
 }
 
 function offPopolaForm(o){
+  let _lg='IT'; try{ _lg=offLang(JSON.parse(o.contenuto||'{}').lingua || o.lingua); }catch(e){ _lg=offLang(o.lingua); }
+  const _dl=offDefaultsLang(_lg);
   document.getElementById('off-f-numero').value = o.numero||'';
   document.getElementById('off-f-data').value = o.data||new Date().toISOString().split('T')[0];
   document.getElementById('off-f-cliente').value = o.clienteId||'';
@@ -5886,8 +5909,8 @@ function offPopolaForm(o){
   document.getElementById('off-f-email').value = o.emailRif||'';
   document.getElementById('off-f-stato').value = o.stato||'Bozza';
   document.getElementById('off-f-validita').value = o.validita||60;
-  document.getElementById('off-f-consegna').value = o.consegna || OFF_DEFAULTS.consegna;
-  document.getElementById('off-f-garanzia').value = o.garanzia || OFF_DEFAULTS.garanzia;
+  document.getElementById('off-f-consegna').value = o.consegna || _dl.consegna || '';
+  document.getElementById('off-f-garanzia').value = o.garanzia || _dl.garanzia || '';
   document.getElementById('off-f-pagamenti').value = o.pagamenti||'';
   document.getElementById('off-f-note').value = o.note||'';
 
@@ -5900,14 +5923,14 @@ function offPopolaForm(o){
 
   // Carica termini estesi da contenuto.termini (nuova struttura v140)
   const term = contenuto.termini || {};
-  document.getElementById('off-f-prezzi').value = term.prezzi || OFF_DEFAULTS.prezzi;
-  document.getElementById('off-f-collaudo').value = term.collaudo || OFF_DEFAULTS.collaudo;
-  document.getElementById('off-f-installazione').value = term.installazione || OFF_DEFAULTS.installazione;
-  document.getElementById('off-f-tariffa').value = term.tariffa || OFF_DEFAULTS.tariffa;
-  document.getElementById('off-f-trasporto').value = term.trasporto || OFF_DEFAULTS.trasporto;
-  document.getElementById('off-f-vittoalloggio').value = term.vittoAlloggio || OFF_DEFAULTS.vittoAlloggio;
-  document.getElementById('off-f-porto').value = term.porto || OFF_DEFAULTS.porto;
-  document.getElementById('off-f-imballo').value = term.imballo || OFF_DEFAULTS.imballo;
+  document.getElementById('off-f-prezzi').value = term.prezzi || _dl.prezzi || '';
+  document.getElementById('off-f-collaudo').value = term.collaudo || _dl.collaudo || '';
+  document.getElementById('off-f-installazione').value = term.installazione || _dl.installazione || '';
+  document.getElementById('off-f-tariffa').value = term.tariffa || _dl.tariffa || '';
+  document.getElementById('off-f-trasporto').value = term.trasporto || _dl.trasporto || '';
+  document.getElementById('off-f-vittoalloggio').value = term.vittoAlloggio || _dl.vittoAlloggio || '';
+  document.getElementById('off-f-porto').value = term.porto || _dl.porto || '';
+  document.getElementById('off-f-imballo').value = term.imballo || _dl.imballo || '';
 
   OFF_WIZ.macrogruppi = (contenuto.macrogruppi||[]).map(mg=>({
     id: offUid(),
@@ -6418,16 +6441,9 @@ async function offCreaDaTemplate(tmplId){
   document.getElementById('off-f-vsrif').value = '';
   OFF_WIZ.cgv = offCgvSnapshot(); offCgvInfo();
   document.getElementById('off-f-stato').value = 'Bozza';
-  document.getElementById('off-f-validita').value = tmpl.data.validita || 60;
-  document.getElementById('off-f-consegna').value = tmpl.data.consegna || '';
-  document.getElementById('off-f-garanzia').value = tmpl.data.garanzia || '';
-  document.getElementById('off-f-prezzi').value = tmpl.data.prezzi || 'netti franco nostro stabilimento';
-  document.getElementById('off-f-collaudo').value = tmpl.data.collaudo || '';
-  document.getElementById('off-f-installazione').value = tmpl.data.installazione || '';
-  document.getElementById('off-f-trasporto').value = tmpl.data.trasporto || '';
-  document.getElementById('off-f-porto').value = tmpl.data.porto || '';
-  document.getElementById('off-f-imballo').value = tmpl.data.imballo || '';
-  document.getElementById('off-f-pagamenti').value = tmpl.data.pagamenti || '';
+  // predefiniti della lingua, poi i valori propri del template dove presenti
+  offFillTermini(document.getElementById('off-f-lingua').value);
+  Object.keys(OFF_TERM_FIELDS).forEach(function(k){ if(tmpl.data[k]) document.getElementById(OFF_TERM_FIELDS[k]).value = tmpl.data[k]; });
   document.getElementById('off-f-note').value = '';
   offAggiornaContatti();
 
