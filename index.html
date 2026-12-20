@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANYMA-NET</title>
-<script>const APP_VERSION = 'v198';</script>
+<script>const APP_VERSION = 'v200';</script>
 <!-- ANYMA Design System: colori, misure e componenti condivisi con Rapportini -->
 <link href="https://serviceanyma.github.io/anyma-ds/anyma-ds.css" rel="stylesheet">
 <style>
@@ -874,11 +874,6 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
     Progetti
     <span class="badge-count" id="cnt-progetti">-</span>
   </div>
-  <div class="nav-item" id="nav-stato-progetti" onclick="showView('stato-progetti')">
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12M2 8h12M2 13h12"/><circle cx="4" cy="3" r="1.2" fill="currentColor"/><circle cx="6" cy="8" r="1.2" fill="currentColor"/><circle cx="10" cy="13" r="1.2" fill="currentColor"/></svg>
-    Stato Progetti
-    <span class="badge-count" id="cnt-stato-progetti">-</span>
-  </div>
   <div class="nav-item" id="nav-ordini-sp" onclick="showView('ordini-sp')">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M1 6h14M5 6v7M11 6v7"/></svg>
     Ordini Fornitori
@@ -1231,196 +1226,107 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
     </div>
   </div>
 
-  <!-- VIEW: PROGETTI (SharePoint) -->
+  <!-- VIEW: PROGETTI (SharePoint) — sezione unica dalla v200 -->
   <div id="view-progetti" class="content-view">
-    <div class="proj-view" id="proj-inner">
-
-      <!-- Toolbar -->
-      <div class="proj-top">
+    <style>
+      /* ── Progetti (unica sezione dalla v200): KPI, filtri, Kanban/Lista/Clienti/Grafici, pannello di modifica ── */
+      .pj{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;overflow:hidden}
+      .pj-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0}
+      .pj-top .filter-input{max-width:240px}
+      .pj-seg{display:inline-flex;border:1px solid var(--border2);border-radius:var(--radius-sm,7px);overflow:hidden}
+      .pj-seg button{background:transparent;border:none;border-right:1px solid var(--border);color:var(--text3);font-family:var(--font);font-weight:700;font-size:11px;letter-spacing:.4px;text-transform:uppercase;padding:6px 12px;cursor:pointer}
+      .pj-seg button:last-child{border-right:none}
+      .pj-seg button:hover{color:var(--text)}
+      .pj-seg button.on{background:var(--accent);color:var(--on-brand,#fff)}
+      .pj-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;flex-shrink:0}
+      .pj-kpi{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-md,10px);padding:10px 12px;cursor:pointer;text-align:left;font-family:var(--font);color:var(--text);min-width:0;transition:border-color .15s,background .15s}
+      .pj-kpi:hover{border-color:var(--border2);background:var(--bg3)}
+      .pj-kpi.on{border-color:var(--accent);background:var(--cr-bg)}
+      .pj-kpi-v{font-family:var(--cond);font-size:24px;font-weight:800;line-height:1.05}
+      .pj-kpi-l{font-size:9.5px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--text3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .pj-kpi.ok .pj-kpi-v{color:var(--green)} .pj-kpi.warn .pj-kpi-v{color:var(--amber)} .pj-kpi.bad .pj-kpi-v{color:var(--red)}
+      .pj-filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-shrink:0}
+      .pj-flbl{font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--text3);margin-right:2px}
+      .pj-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-family:var(--font);font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
+      .pj-chip i{width:7px;height:7px;border-radius:50%;background:var(--c,var(--text3))}
+      .pj-chip b{font-family:var(--cond);font-weight:700;color:var(--text3)}
+      .pj-chip.on{border-color:var(--accent);background:var(--cr-bg);color:var(--text)}
+      .pj-sep{width:1px;height:18px;background:var(--border2);margin:0 6px}
+      .pj-body{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+      .pj-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--text3);font-size:13px;text-align:center}
+      /* kanban */
+      .pj-kanban{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,1fr);gap:10px;overflow-x:auto;padding-bottom:4px}
+      .pj-col{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-md,10px);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+      .pj-col.drop{border-color:var(--accent);background:var(--cr-bg)}
+      .pj-col-h{display:flex;align-items:center;gap:7px;padding:10px 12px;border-bottom:1px solid var(--border);font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text2);flex-shrink:0}
+      .pj-col-h i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+      .pj-col-h b{margin-left:auto;font-family:var(--cond);font-size:13px;color:var(--text3)}
+      .pj-cards{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:7px}
+      .pj-card{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 11px;cursor:pointer;transition:border-color .15s,transform .15s}
+      .pj-card:hover{border-color:var(--border2)}
+      .pj-card.dragging{opacity:.45}
+      .pj-card.done{opacity:.6}
+      .pj-card-cli{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text3)}
+      .pj-card-t{font-size:13px;font-weight:600;color:var(--text);line-height:1.35;margin:3px 0 7px}
+      .pj-card-m{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10.5px;color:var(--text3)}
+      .pj-badge{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:20px;border:1px solid var(--c,var(--border2));color:var(--c,var(--text2));font-size:10px;font-weight:700;white-space:nowrap}
+      .pj-prio{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-left:auto}
+      .pj-prio.alta{background:var(--red)} .pj-prio.media{background:var(--amber)} .pj-prio.bassa{background:var(--text3)}
+      .pj-due.late{color:var(--red);font-weight:700} .pj-due.soon{color:var(--amber);font-weight:700}
+      .pj-pct{display:flex;align-items:center;gap:6px;margin-top:7px}
+      .pj-pct>div{flex:1;height:4px;border-radius:4px;background:var(--bg5);overflow:hidden}
+      .pj-pct>div>span{display:block;height:100%;background:var(--green)}
+      .pj-pct em{font-style:normal;font-family:var(--cond);font-size:11px;font-weight:700;color:var(--text2)}
+      .pj-colempty{font-size:11px;color:var(--text3);text-align:center;padding:16px 0}
+      /* lista */
+      .pj-tblwrap{flex:1;min-height:0;overflow:auto;border:1px solid var(--border);border-radius:var(--radius-md,10px);background:var(--bg2)}
+      .pj-tbl{width:100%;border-collapse:collapse;font-size:12px}
+      .pj-tbl th{position:sticky;top:0;background:var(--bg2);z-index:1;text-align:left;padding:9px 12px;font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border2);cursor:pointer;white-space:nowrap;user-select:none}
+      .pj-tbl th.on{color:var(--text)}
+      .pj-tbl td{padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+      .pj-tbl tbody tr{cursor:pointer} .pj-tbl tbody tr:hover td{background:var(--bg3)}
+      .pj-tbl tr.grp td{background:var(--bg3);font-weight:700;font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--text2);cursor:pointer}
+      .pj-tbl .num{font-family:var(--cond);font-weight:700;text-align:right}
+      /* clienti */
+      .pj-cli{flex:1;min-height:0;display:grid;grid-template-columns:280px 1fr;gap:10px}
+      .pj-cli-list{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-md,10px);overflow-y:auto}
+      .pj-cli-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);cursor:pointer}
+      .pj-cli-row:hover{background:var(--bg3)} .pj-cli-row.on{background:var(--cr-bg);box-shadow:inset 3px 0 0 var(--accent)}
+      .pj-cli-av{width:30px;height:30px;border-radius:7px;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--text2);flex-shrink:0}
+      .pj-cli-n{font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .pj-cli-s{font-size:10.5px;color:var(--text3)}
+      .pj-cli-det{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;align-content:start}
+      .pj-cli-hd{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-bottom:2px}
+      .pj-cli-hd h3{font-size:16px;font-weight:700;color:var(--text);margin:0}
+      /* grafici */
+      .pj-charts{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+      .pj-chart{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-md,10px);padding:12px 14px}
+      .pj-chart h4{margin:0 0 8px;font-family:var(--cond);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text3)}
+      .pj-chart>div{height:230px;position:relative}
+      /* pannello */
+      .pj-panel .sp-side-body{gap:12px}
+      .pj-panel .sp-fld input[list]{width:100%}
+      .pj-panel input[type=range]{accent-color:var(--accent)}
+      .pj-err{font-size:11.5px;color:var(--red);display:none;padding:0 18px 10px}
+      @media(max-width:1200px){.pj-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.pj-charts{grid-template-columns:1fr}.pj-cli{grid-template-columns:220px 1fr}}
+    </style>
+    <div class="pj">
+      <div class="pj-top">
         <div class="sp-status"><div class="sp-dot" id="sp-dot"></div><span id="sp-status-txt">Non connesso</span></div>
         <button class="btn btn-sm" id="btn-sp-load" onclick="loadProgetti()">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 8A5.5 5.5 0 1 1 8 2.5M13.5 2.5v3.5h-3.5"/></svg>
-          Carica da SharePoint
-        </button>
-        <button class="btn btn-sm btn-primary" id="btn-sp-new" onclick="openProjForm(null)" style="display:none">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></svg>
-          Nuovo progetto
-        </button>
-        <span class="tag-count" id="proj-count" style="display:none"></span>
-        <input type="text" class="filter-input" id="proj-search" placeholder="Cerca cliente o progetto..." oninput="renderProjView()" style="display:none;max-width:200px">
-        <!-- Seletor vista -->
-        <div class="proj-view-tabs" id="proj-view-tabs" style="display:none">
-          <button class="proj-vtab active" data-view="kanban" onclick="setProjView('kanban')">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><rect x="1" y="1" width="4" height="14" rx="1"/><rect x="6" y="1" width="4" height="10" rx="1"/><rect x="11" y="1" width="4" height="12" rx="1"/></svg>
-            Kanban
-          </button>
-          <button class="proj-vtab" data-view="cliente" onclick="setProjView('cliente')">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
-            Per Cliente
-          </button>
-          <button class="proj-vtab" data-view="grafici" onclick="setProjView('grafici')">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><path d="M1 12l4-4 3 3 4-5 3 2"/></svg>
-            Grafici
-          </button>
-          <button class="proj-vtab" data-view="lista" onclick="setProjView('lista')">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><line x1="3" y1="4" x2="13" y2="4"/><line x1="3" y1="8" x2="13" y2="8"/><line x1="3" y1="12" x2="13" y2="12"/></svg>
-            Lista
-          </button>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 8A5.5 5.5 0 1 1 8 2.5M13.5 2.5v3.5h-3.5"/></svg> Aggiorna</button>
+        <input type="text" class="filter-input" id="pj-q" placeholder="Cerca cliente, progetto o note…" oninput="pjRender()">
+        <div class="pj-seg" id="pj-views" style="margin-left:auto">
+          <button data-v="kanban" onclick="pjSetView('kanban')">Kanban</button><button data-v="lista" onclick="pjSetView('lista')">Lista</button><button data-v="clienti" onclick="pjSetView('clienti')">Clienti</button><button data-v="grafici" onclick="pjSetView('grafici')">Grafici</button>
         </div>
+        <button class="btn btn-sm btn-primary" onclick="pjOpen(null)">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></svg> Nuovo progetto</button>
       </div>
-
-      <!-- Filtri fase -->
-      <div class="proj-filters" id="proj-fase-filters" style="display:none">
-        <span class="pf-chip active" data-fase="" onclick="setFaseFilter(this)">Tutte le fasi</span>
-        <span class="pf-chip" data-fase="Preventivo" onclick="setFaseFilter(this)">Preventivo</span>
-        <span class="pf-chip" data-fase="Materiale" onclick="setFaseFilter(this)">Materiale</span>
-        <span class="pf-chip" data-fase="Intervento" onclick="setFaseFilter(this)">Intervento</span>
-        <span class="pf-chip" data-fase="Sviluppo" onclick="setFaseFilter(this)">Sviluppo</span>
-        <span class="pf-chip" data-fase="Spedizione" onclick="setFaseFilter(this)">Spedizione</span>
-        <span class="pf-chip" data-fase="Pagamento" onclick="setFaseFilter(this)">Pagamento</span>
-      </div>
-
-      <!-- -- VISTA KANBAN -- -->
-      <div class="kanban" id="proj-kanban" style="display:none">
-        <div class="kanban-col"><div class="kanban-col-hdr kh-preventivo"><span>Preventivo</span><span id="kc-preventivo" class="badge-count">0</span></div><div class="kanban-cards" id="kc-cards-Preventivo"></div></div>
-        <div class="kanban-col"><div class="kanban-col-hdr kh-materiale"><span>Materiale</span><span id="kc-materiale" class="badge-count">0</span></div><div class="kanban-cards" id="kc-cards-Materiale"></div></div>
-        <div class="kanban-col"><div class="kanban-col-hdr kh-intervento"><span>Intervento</span><span id="kc-intervento" class="badge-count">0</span></div><div class="kanban-cards" id="kc-cards-Intervento"></div></div>
-        <div class="kanban-col"><div class="kanban-col-hdr kh-sviluppo"><span>Sviluppo</span><span id="kc-sviluppo" class="badge-count">0</span></div><div class="kanban-cards" id="kc-cards-Sviluppo"></div></div>
-        <div class="kanban-col"><div class="kanban-col-hdr" style="border-top:2px solid #38bdf8"><span>Spedizione</span><span id="kc-spedizione" class="badge-count">0</span></div><div class="kanban-cards" id="kc-cards-Spedizione"></div></div>
-        <div class="kanban-col"><div class="kanban-col-hdr kh-pagamento"><span>Pagamento</span><span id="kc-pagamento" class="badge-count">0</span></div><div class="kanban-cards" id="kc-cards-Pagamento"></div></div>
-      </div>
-
-      <!-- -- VISTA PER CLIENTE -- -->
-      <div id="proj-cliente-view" style="display:none;flex:1;min-height:0;overflow:hidden;display:none">
-        <div style="display:grid;grid-template-columns:260px 1fr;gap:0;height:100%;overflow:hidden">
-          <div style="background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden">
-            <div class="list-header"><span>Clienti</span><span id="cli-count" style="color:var(--accent);font-size:10px"></span></div>
-            <div class="list-scroll" id="cli-list"></div>
-          </div>
-          <div style="display:flex;flex-direction:column;overflow:hidden;padding:14px;gap:10px">
-            <div id="cli-detail-empty" class="detail-empty">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-              Seleziona un cliente
-            </div>
-            <div id="cli-detail" style="display:none;flex-direction:column;gap:8px;flex:1;overflow-y:auto"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- -- VISTA GRAFICI -- -->
-      <div id="proj-grafici-view" style="display:none;flex:1;min-height:0;overflow-y:auto;padding:4px 0 14px">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 2px">
-          <div class="chart-panel"><h3>Progetti per cliente (top 12)</h3><div class="chart-wrap" style="height:220px"><canvas id="chartProjClienti"></canvas></div></div>
-          <div class="chart-panel"><h3>Distribuzione per fase</h3><div class="chart-wrap" style="height:220px"><canvas id="chartProjFasi"></canvas></div></div>
-          <div class="chart-panel"><h3>Stato avanzamento</h3><div class="chart-wrap" style="height:220px"><canvas id="chartProjProgresso"></canvas></div></div>
-          <div class="chart-panel"><h3>Progetti per fase e cliente (top 8)</h3><div class="chart-wrap" style="height:220px"><canvas id="chartProjStacked"></canvas></div></div>
-        </div>
-      </div>
-
-      <!-- -- VISTA LISTA -- -->
-      <div id="proj-lista-view" style="display:none;flex:1;min-height:0;overflow:hidden">
-        <div style="height:100%;overflow-y:auto">
-          <table style="width:100%;border-collapse:collapse;font-size:12px" id="proj-table">
-            <thead style="position:sticky;top:0;background:var(--bg2);z-index:1">
-              <tr>
-                <th onclick="sortTable('client')" style="padding:8px 12px;text-align:left;color:var(--text2);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.7px;cursor:pointer;white-space:nowrap;border-bottom:1px solid var(--border)">Cliente ↕</th>
-                <th onclick="sortTable('title')" style="padding:8px 12px;text-align:left;color:var(--text2);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.7px;cursor:pointer;border-bottom:1px solid var(--border)">Progetto ↕</th>
-                <th onclick="sortTable('fase')" style="padding:8px 12px;text-align:left;color:var(--text2);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.7px;cursor:pointer;border-bottom:1px solid var(--border)">Fase ↕</th>
-                <th onclick="sortTable('progresso')" style="padding:8px 12px;text-align:left;color:var(--text2);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.7px;cursor:pointer;border-bottom:1px solid var(--border)">Stato ↕</th>
-                <th onclick="sortTable('dueDate')" style="padding:8px 12px;text-align:left;color:var(--text2);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.7px;cursor:pointer;border-bottom:1px solid var(--border)">Scadenza ↕</th>
-              </tr>
-            </thead>
-            <tbody id="proj-table-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Prompt iniziale -->
-      <div class="sp-login-prompt" id="sp-prompt">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg>
-        <p>Premi <strong style="color:var(--text)">Carica da SharePoint</strong> per recuperare i progetti live.</p>
-      </div>
-
-    </div>
-  </div>
-
-
-  <!-- VIEW: STATO PROGETTI (v119) -->
-  <div id="view-stato-progetti" class="content-view">
-    <div style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;gap:8px">
-
-      <!-- Toolbar -->
-      <div class="sp-toolbar">
-        <button class="btn btn-sm" id="sp-btn-load" onclick="spLoadProgetti()">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 8A5.5 5.5 0 1 1 8 2.5M13.5 2.5v3.5h-3.5"/></svg>
-          Aggiorna
-        </button>
-        <button class="btn btn-sm btn-primary" onclick="spOpenPanel(null)">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></svg>
-          Nuovo
-        </button>
-        <span class="tag-count" id="sp-count">-</span>
-
-        <input type="text" class="filter-input" id="sp-search" placeholder="Cerca titolo o cliente..." oninput="spRender()" style="max-width:220px">
-
-        <button class="sp-toolbar-btn" id="sp-btn-group" onclick="spToggleGroupClient()" style="margin-left:auto" title="Raggruppa per cliente (solo vista Lista)">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="11" height="11"><path d="M2 4h12M2 8h8M2 12h12"/><circle cx="13" cy="8" r="1.5" fill="currentColor"/></svg>
-          Raggruppa
-        </button>
-        <div class="sp-view-tabs">
-          <button class="sp-vtab active" data-vw="kanban" onclick="spSetView('kanban')">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="11" height="11"><rect x="1" y="1" width="4" height="14" rx="1"/><rect x="6" y="1" width="4" height="10" rx="1"/><rect x="11" y="1" width="4" height="12" rx="1"/></svg>
-            Kanban
-          </button>
-          <button class="sp-vtab" data-vw="lista" onclick="spSetView('lista')">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="11" height="11"><line x1="3" y1="4" x2="13" y2="4"/><line x1="3" y1="8" x2="13" y2="8"/><line x1="3" y1="12" x2="13" y2="12"/></svg>
-            Lista
-          </button>
-        </div>
-      </div>
-
-      <!-- Filtri rapidi -->
-      <div class="sp-toolbar" style="margin-bottom:0">
-        <span style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;font-weight:600">Priorità:</span>
-        <span class="sp-filter-chip" data-prio="" onclick="spSetPrioFilter(this,'')">Tutte</span>
-        <span class="sp-filter-chip prio-alta" data-prio="alta" onclick="spSetPrioFilter(this,'alta')">Alta</span>
-        <span class="sp-filter-chip prio-media" data-prio="media" onclick="spSetPrioFilter(this,'media')">Media</span>
-        <span class="sp-filter-chip prio-bassa" data-prio="bassa" onclick="spSetPrioFilter(this,'bassa')">Bassa</span>
-
-        <span style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;font-weight:600;margin-left:14px">Stato:</span>
-        <span class="sp-filter-chip active" data-stato="" onclick="spSetStatoFilter(this,'')">Tutti</span>
-        <span class="sp-filter-chip" data-stato="Non iniziato" onclick="spSetStatoFilter(this,'Non iniziato')">Non iniziato</span>
-        <span class="sp-filter-chip" data-stato="In corso" onclick="spSetStatoFilter(this,'In corso')">In corso</span>
-        <span class="sp-filter-chip" data-stato="In attesa" onclick="spSetStatoFilter(this,'In attesa')">In attesa</span>
-        <span class="sp-filter-chip" data-stato="Completato" onclick="spSetStatoFilter(this,'Completato')">Completato</span>
-      </div>
-
-      <!-- Vista Kanban -->
-      <div class="sp-kanban" id="sp-kanban-view" style="display:none"></div>
-
-      <!-- Vista Lista -->
-      <div class="sp-list-wrap" id="sp-lista-view" style="display:none">
-        <table class="sp-list">
-          <thead>
-            <tr>
-              <th class="sp-th-sort" onclick="spToggleSort('client')" data-col="client" style="width:160px">Cliente <span class="sp-sort-ind"></span></th>
-              <th class="sp-th-sort" onclick="spToggleSort('title')" data-col="title">Titolo <span class="sp-sort-ind"></span></th>
-              <th class="sp-th-sort" onclick="spToggleSort('cat')" data-col="cat">Tipo <span class="sp-sort-ind"></span></th>
-              <th class="sp-th-sort" onclick="spToggleSort('stato')" data-col="stato">Stato <span class="sp-sort-ind"></span></th>
-              <th class="sp-th-sort" onclick="spToggleSort('prio')" data-col="prio">Priorità <span class="sp-sort-ind"></span></th>
-              <th class="sp-th-sort" onclick="spToggleSort('pct')" data-col="pct">% <span class="sp-sort-ind"></span></th>
-              <th class="sp-th-sort" onclick="spToggleSort('dueDate')" data-col="dueDate">Scadenza <span class="sp-sort-ind"></span></th>
-              <th class="sp-th-sort" onclick="spToggleSort('ore')" data-col="ore">Ore <span class="sp-sort-ind"></span></th>
-            </tr>
-          </thead>
-          <tbody id="sp-lista-body"></tbody>
-        </table>
-      </div>
-
-      <!-- Empty -->
-      <div class="sp-empty" id="sp-empty">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="42" height="42"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>
-        Premi <b style="color:var(--text2)">Aggiorna</b> per caricare i progetti da SharePoint
+      <div class="pj-kpis" id="pj-kpis"></div>
+      <div class="pj-filters" id="pj-filters"></div>
+      <div class="pj-body" id="pj-body">
+        <div class="pj-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" width="40" height="40"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+          Premi <b style="color:var(--text2)">Aggiorna</b> per caricare i progetti da SharePoint</div>
       </div>
     </div>
   </div>
@@ -1893,88 +1799,49 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
 
 
 
-  <!-- SIDE PANEL EDIT -->
-  <div class="sp-side-overlay" id="sp-side-overlay" onclick="spClosePanel()"></div>
-  <div class="sp-side-panel" id="sp-side-panel">
+  <!-- PANNELLO PROGETTO (nuovo / modifica) -->
+  <div class="sp-side-overlay" id="pj-overlay" onclick="pjClose()"></div>
+  <div class="sp-side-panel pj-panel" id="pj-panel">
     <div class="sp-side-hdr">
-      <h3 id="sp-side-title">Nuovo progetto</h3>
-      <button class="sp-side-close" onclick="spClosePanel()">
+      <h3 id="pj-p-title">Nuovo progetto</h3>
+      <button class="sp-side-close" onclick="pjClose()">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><line x1="4" y1="4" x2="12" y2="12"/><line x1="12" y1="4" x2="4" y2="12"/></svg>
       </button>
     </div>
     <div class="sp-side-body">
-      <div class="sp-fld">
-        <label>Titolo / Descrizione *</label>
-        <input type="text" id="sp-f-title" placeholder="Es: Linea confezionatrice DEVIA">
-      </div>
-      <div class="sp-fld">
-        <label>Cliente</label>
-        <select id="sp-f-client"><option value="">— nessuno —</option></select>
+      <div class="sp-fld"><label>Cliente *</label>
+        <input type="text" id="pj-f-cli" list="pj-cli-list" placeholder="Scrivi per cercare…" autocomplete="off"><datalist id="pj-cli-list"></datalist></div>
+      <div class="sp-fld"><label>Progetto / descrizione *</label><input type="text" id="pj-f-title" placeholder="Es: Revamping astucciatrice CIEMME"></div>
+      <div class="sp-fld-row">
+        <div class="sp-fld"><label>Fase</label><select id="pj-f-fase"></select></div>
+        <div class="sp-fld"><label>Stato</label><select id="pj-f-stato"></select></div>
       </div>
       <div class="sp-fld-row">
-        <div class="sp-fld">
-          <label>Tipo / Categoria</label>
-          <input type="text" id="sp-f-cat" placeholder="Es: Sviluppo, Commissioning, Service...">
-        </div>
-        <div class="sp-fld">
-          <label>Stato</label>
-          <select id="sp-f-stato">
-            <option value="Non iniziato">Non iniziato</option>
-            <option value="In corso">In corso</option>
-            <option value="In attesa">In attesa</option>
-            <option value="Completato">Completato</option>
-          </select>
-        </div>
+        <div class="sp-fld"><label>Priorità</label><select id="pj-f-prio"><option value="">— nessuna —</option><option value="alta">Alta</option><option value="media">Media</option><option value="bassa">Bassa</option></select></div>
+        <div class="sp-fld"><label>Ore stimate</label><input type="number" id="pj-f-ore" min="0" step="0.5" placeholder="0"></div>
       </div>
       <div class="sp-fld-row">
-        <div class="sp-fld">
-          <label>Priorità</label>
-          <select id="sp-f-prio">
-            <option value="">— nessuna —</option>
-            <option value="alta">Alta</option>
-            <option value="media">Media</option>
-            <option value="bassa">Bassa</option>
-          </select>
-        </div>
-        <div class="sp-fld">
-          <label>Ore stimate</label>
-          <input type="number" id="sp-f-ore" min="0" step="0.5" placeholder="0">
-        </div>
+        <div class="sp-fld"><label>Data inizio</label><input type="date" id="pj-f-start"></div>
+        <div class="sp-fld"><label>Scadenza</label><input type="date" id="pj-f-due"></div>
       </div>
-      <div class="sp-fld-row">
-        <div class="sp-fld">
-          <label>Data inizio</label>
-          <input type="date" id="sp-f-start">
-        </div>
-        <div class="sp-fld">
-          <label>Data scadenza</label>
-          <input type="date" id="sp-f-due">
-        </div>
-      </div>
-      <div class="sp-fld">
-        <label>% Avanzamento</label>
+      <div class="sp-fld"><label>Avanzamento</label>
         <div class="sp-pct-input">
-          <input type="range" id="sp-f-pct-rg" min="0" max="100" step="5" value="0" oninput="document.getElementById('sp-f-pct').value=this.value">
-          <input type="number" id="sp-f-pct" min="0" max="100" step="5" value="0" oninput="document.getElementById('sp-f-pct-rg').value=this.value">
+          <input type="range" id="pj-f-pct-rg" min="0" max="100" step="5" value="0" oninput="document.getElementById('pj-f-pct').value=this.value">
+          <input type="number" id="pj-f-pct" min="0" max="100" step="5" value="0" oninput="document.getElementById('pj-f-pct-rg').value=this.value">
           <span style="font-size:11px;color:var(--text3)">%</span>
-        </div>
-      </div>
-      <div class="sp-fld">
-        <label>Note</label>
-        <textarea id="sp-f-note" placeholder="Note libere..."></textarea>
-      </div>
+        </div></div>
+      <div class="sp-fld"><label>Note</label><textarea id="pj-f-note" placeholder="Note libere…"></textarea></div>
+      <div id="pj-f-meta" style="font-size:11px;color:var(--text3)"></div>
     </div>
+    <div class="pj-err" id="pj-err"></div>
     <div class="sp-side-foot">
-      <button class="btn btn-sm" id="sp-btn-del" onclick="spDelete()" style="color:#dc2626">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h12M5 4V2.5A.5.5 0 0 1 5.5 2h5a.5.5 0 0 1 .5.5V4M6 7v5M10 7v5M3.5 4l.5 9a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l.5-9"/></svg>
-        Elimina
-      </button>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-sm" id="pj-btn-del" onclick="pjDelete()" style="color:var(--red)">Elimina</button>
+        <a class="btn btn-sm" id="pj-btn-sp" target="_blank" rel="noopener" style="text-decoration:none">Apri in SharePoint</a>
+      </div>
       <div style="display:flex;gap:8px">
-        <button class="btn btn-sm" onclick="spClosePanel()">Annulla</button>
-        <button class="btn btn-sm btn-primary" onclick="spSave()">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8l3 3 7-7"/></svg>
-          Salva
-        </button>
+        <button class="btn btn-sm" onclick="pjClose()">Annulla</button>
+        <button class="btn btn-sm btn-primary" id="pj-btn-save" onclick="pjSave()">Salva</button>
       </div>
     </div>
   </div>
@@ -3012,106 +2879,6 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
 
 </main>
 
-<!-- Modale dettaglio progetto -->
-<div class="proj-modal-overlay hidden" id="projModal" onclick="closeProjModal(event)">
-  <div class="proj-modal">
-    <div class="pm-hdr">
-      <div>
-        <div class="pm-client" id="pm-client"></div>
-        <div class="pm-title" id="pm-title"></div>
-      </div>
-      <button class="pm-close" onclick="document.getElementById('projModal').classList.add('hidden')">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M12 4l-8 8"/></svg>
-      </button>
-    </div>
-    <div class="pm-fields">
-      <div class="pm-field"><div class="pm-field-label">Fase</div><div class="pm-field-val" id="pm-fase"></div></div>
-      <div class="pm-field"><div class="pm-field-label">Progresso</div><div class="pm-field-val" id="pm-progresso"></div></div>
-      <div class="pm-field"><div class="pm-field-label">Data inizio</div><div class="pm-field-val" id="pm-startdate"></div></div>
-      <div class="pm-field"><div class="pm-field-label">Due date</div><div class="pm-field-val" id="pm-duedate"></div></div>
-    </div>
-    <div class="pm-notes-block" id="pm-notes-block" style="display:none">
-      <div class="pm-field-label">Note</div>
-      <div class="pm-notes-text" id="pm-notes"></div>
-    </div>
-    <a class="pm-sp-link" id="pm-sp-link" href="#" target="_blank">
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 3H3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V9"/><path d="M10 1h5v5"/><line x1="15" y1="1" x2="7" y2="9"/></svg>
-      Apri in SharePoint
-    </a>
-    <button class="btn btn-primary btn-sm" style="margin-top:10px;width:100%" onclick="editCurrentProj()">
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="11" height="11"><path d="M11 2l3 3-8 8H3v-3z"/></svg>
-      Modifica progetto
-    </button>
-  </div>
-</div>
-
-<!-- == MODALE FORM PROGETTO (aggiunta/modifica) == -->
-<div class="proj-modal-overlay hidden" id="projFormOverlay" onclick="closeProjForm(event)">
-  <div class="proj-modal" style="max-width:500px" onclick="event.stopPropagation()">
-    <div class="pm-hdr">
-      <div>
-        <div class="pm-client" id="pf-modal-subtitle">Nuovo progetto</div>
-        <div class="pm-title" id="pf-modal-title">Compila i campi</div>
-      </div>
-      <button class="pm-close" onclick="document.getElementById('projFormOverlay').classList.add('hidden')">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M12 4l-8 8"/></svg>
-      </button>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:12px">
-      <div>
-        <label style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);display:block;margin-bottom:5px">Cliente *</label>
-        <div style="position:relative">
-          <input id="pf-client-search" class="filter-input" style="width:100%;max-width:100%" placeholder="Cerca cliente..." autocomplete="off" oninput="pfFilterClienti()" onfocus="pfShowDropdown()" onblur="setTimeout(pfHideDropdown,200)">
-          <input id="pf-client-id" type="hidden" value="">
-          <div id="pf-client-dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--bg3);border:1px solid var(--border2);border-radius:0 0 8px 8px;max-height:180px;overflow-y:auto;z-index:100"></div>
-        </div>
-      </div>
-      <div>
-        <label style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);display:block;margin-bottom:5px">Progetto / Descrizione *</label>
-        <input id="pf-title" class="filter-input" style="width:100%;max-width:100%" placeholder="Descrizione progetto" autocomplete="off">
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div>
-          <label style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);display:block;margin-bottom:5px">Fase</label>
-          <select id="pf-fase" class="sel" style="width:100%">
-            <option>Preventivo</option><option>Materiale</option><option>Intervento</option>
-            <option>Sviluppo</option><option>Spedizione</option><option>Pagamento</option>
-          </select>
-        </div>
-        <div>
-          <label style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);display:block;margin-bottom:5px">Stato</label>
-          <select id="pf-progresso" class="sel" style="width:100%">
-            <option>Non iniziato</option><option>In corso</option><option>Attesa</option>
-            <option>Bloccato</option><option>Completato</option>
-          </select>
-        </div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div>
-          <label style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);display:block;margin-bottom:5px">Data inizio</label>
-          <input id="pf-start" type="date" class="filter-input" style="width:100%;max-width:100%">
-        </div>
-        <div>
-          <label style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);display:block;margin-bottom:5px">Scadenza</label>
-          <input id="pf-due" type="date" class="filter-input" style="width:100%;max-width:100%">
-        </div>
-      </div>
-      <div>
-        <label style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);display:block;margin-bottom:5px">Note</label>
-        <textarea id="pf-note" class="filter-input" style="width:100%;max-width:100%;resize:vertical;min-height:60px;font-family:inherit" placeholder="Note opzionali..."></textarea>
-      </div>
-      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
-        <button class="btn" onclick="document.getElementById('projFormOverlay').classList.add('hidden')">Annulla</button>
-        <button class="btn btn-primary" id="pf-save-btn" onclick="saveProjForm()">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><path d="M13 2L6 9l-3-3"/></svg>
-          Salva su SharePoint
-        </button>
-      </div>
-      <div id="pf-error" style="font-size:11px;color:var(--red);display:none"></div>
-    </div>
-  </div>
-</div>
-
 <!-- Loading overlay -->
 <div class="loading-overlay hidden" id="loadingOverlay">
   <div class="spinner"></div>
@@ -3684,7 +3451,7 @@ function showView(view) {
   if (view==='progetti') {
     const el=document.getElementById('view-progetti');
     el.style.display='flex'; el.classList.add('visible');
-    if(state.progetti && state.progetti.length) renderProjView();
+    if(PJ.loaded) pjRender(); else if(getSpProjId()) loadProgetti().catch(function(){}); else pjRender();
     return;
   }
   if (view==='offerte') {
@@ -3709,16 +3476,7 @@ function showView(view) {
     if(COM_STATE.list.length===0){ comLoad(); } else { comRender(); }
     return;
   }
-  if (view==='stato-progetti') {
-    const el=document.getElementById('view-stato-progetti');
-    el.style.display='flex'; el.classList.add('visible');
-    if(SP_STATE.list.length===0){
-      spLoadProgetti().catch(()=>{});
-    } else {
-      spRender();
-    }
-    return;
-  }
+  if (view==='stato-progetti') { showView('progetti'); return; }   // sezione unificata in Progetti (v200)
   if (view==='contratti') {
     const el=document.getElementById('view-contratti');
     el.style.display='flex'; el.classList.add('visible');
@@ -4257,657 +4015,337 @@ function getSpContrId() { return localStorage.getItem('anyma_sp_contr_id')||''; 
 function getSpOfferteId() { return localStorage.getItem('anyma_sp_offerte_id')||''; }
 function getSpRappId()  { return decodeURIComponent(localStorage.getItem('anyma_sp_rapp_id')||'').replace(/[{}]/g,''); }
 
+// ═══════════════════════════════════════════════════════════════
+// PROGETTI — sezione unica (v200): sostituisce "Progetti" e "Stato progetti"
+// Lista SharePoint Progetti (sito anyma): Title, Client (lookup → Clienti), Description,
+// Category0 = Fase, Progress = Stato, StartDate, DueDate, Notes.
+// Priorità, % avanzamento e ore stimate restano nelle Note come etichette [!alta] [%40] [h:12]
+// (stesso formato di prima: i progetti esistenti si leggono senza perdere niente).
+// ═══════════════════════════════════════════════════════════════
 const FASI = ['Preventivo','Materiale','Intervento','Sviluppo','Spedizione','Pagamento'];
+const FASE_COLORS = {Preventivo:'#c0392b',Materiale:'#a78bfa',Intervento:'#f5a623',Sviluppo:'#3ecf8e',Spedizione:'#38bdf8',Pagamento:'#f05c5c'};
+var PJ_STATI_DEF = ['Non iniziato','In corso','In attesa','Bloccato','Completato'];
+var PJ = { list:[], loaded:false, view:'kanban', group:'fase', fase:'', prio:'', kpi:'', cliSel:null, collapsed:{}, choices:{fase:FASI.slice(), stato:PJ_STATI_DEF.slice()}, editId:null, charts:{}, dragId:null };
+var _projCurrentView = 'kanban', _projSortKey = 'client', _projSortAsc = true;   // salvati in anyma_prefs
 
-const FASE_COLORS = {
-  Preventivo: '#c0392b',
-  Materiale:  '#a78bfa',
-  Intervento: '#f5a623',
-  Sviluppo:   '#3ecf8e',
-  Spedizione: '#38bdf8',
-  Pagamento:  '#f05c5c',
-};
-const PROG_CLASS = {
-  'Completato':   'pc-completato',
-  'Attesa':       'pc-attesa',
-  'Non iniziato': 'pc-noniniziato',
-  'Bloccato':     'pc-bloccato',
-  'In corso':     'pc-incorso',
-};
-
-function spSetStatus(state, msg) {
-  const dot = document.getElementById('sp-dot');
-  const txt = document.getElementById('sp-status-txt');
-  dot.className = 'sp-dot' + (state==='ok'?' ok':state==='err'?' err':state==='loading'?' loading':'');
-  txt.textContent = msg;
+function pjListId(){ return decodeURIComponent(getSpProjId()||'').replace(/[{}]/g,''); }
+function spSetStatus(state, msg){
+  var dot=document.getElementById('sp-dot'), txt=document.getElementById('sp-status-txt');
+  if(dot) dot.className='sp-dot'+(state==='ok'?' ok':state==='err'?' err':state==='loading'?' loading':'');
+  if(txt) txt.textContent=msg;
 }
-
-async function loadProgetti() {
-  spSetStatus('loading','Connessione a SharePoint...');
-  document.getElementById('btn-sp-load').disabled = true;
-
-  try {
-    // Ottieni Bearer token Graph
-    var tok = typeof anGetToken === 'function' ? await anGetToken() : null;
-    if(!tok){
-      spSetStatus('err', 'Token non disponibile - rieffettua il login');
-      showToast('Rieffettua il login per aggiornare il token.');
-      document.getElementById('btn-sp-load').disabled = false;
-      return;
-    }
-    var headers = {
-      'Authorization': 'Bearer ' + tok,
-      'Accept': 'application/json'
-    };
-
-    // Step 1: ottieni Site ID (una volta sola)
-    if(!_spSiteId){
-      var siteResp = await fetch(GRAPH_BASE + '/sites/' + SP_SITE_HOSTNAME + ':' + SP_SITE_PATH, {headers: headers});
-      if(!siteResp.ok){ throw new Error('Site fetch HTTP ' + siteResp.status); }
-      var siteData = await siteResp.json();
-      _spSiteId = siteData.id;
-    }
-
-    // Step 2: carica gli item della lista tramite Graph
-    var listUrl = GRAPH_BASE + '/sites/' + _spSiteId + '/lists/' + SP_LIST_ID +
-      '/items?expand=fields(select=Title,Client,ClientLookupId,Description,Category0,Progress,StartDate,DueDate,Notes)' +
-      '&$top=500';
-
-    var resp = await fetch(listUrl, {headers: headers});
-    if(!resp.ok){
-      if(resp.status === 401 || resp.status === 403){
-        spSetStatus('err', 'Accesso negato - rieffettua il login');
-        showToast('Sessione scaduta. Premi Esci e riaccedi.');
-      } else {
-        spSetStatus('err', 'Errore HTTP ' + resp.status);
-        showToast('Errore SharePoint ' + resp.status);
-      }
-      document.getElementById('btn-sp-load').disabled = false;
-      return;
-    }
-
-    var data = await resp.json();
-    var items = (data.value || []).map(function(i){
-      var f = i.fields || {};
-      return {
-        id:        i.id,
-        title:     f.Description || '(senza titolo)',
-        client:    f.Client || '(nessun cliente)',
-        clientId:  f.ClientLookupId ? parseInt(f.ClientLookupId) : null,
-        fase:      f.Category0 || 'Preventivo',
-        progresso: f.Progress  || 'Non iniziato',
-        startDate: f.StartDate ? f.StartDate.split('T')[0] : null,
-        dueDate:   f.DueDate   ? f.DueDate.split('T')[0]   : null,
-        note:      f.Notes || '',
-        etag:      f['@odata.etag'] || '',
-      };
-    });
-
-    state.progetti = items;
-    document.getElementById('cnt-progetti').textContent = items.length;
-
-    // Carica elenco clienti (lookup list) in background per il form
-    if(_spClienti.length === 0) {
-      fetch(GRAPH_BASE + '/sites/' + _spSiteId + '/lists/' + SP_CLIENT_LIST_ID +
-        '/items?expand=fields(select=Title)&$top=500',
-        {headers: headers}
-      ).then(r => r.json()).then(d => {
-        _spClienti = (d.value || [])
-          .map(i => ({id: parseInt(i.id) || 0, name: (i.fields||{}).Title || ''}))
-          .filter(c => c.name && c.id > 0)
-          .sort((a,b) => a.name.localeCompare(b.name));
-      }).catch(() => {});
-    }
-
-    spSetStatus('ok', `${items.length} progetti · aggiornato ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`);
-    document.getElementById('btn-sp-load').textContent = '↻ Aggiorna';
-    document.getElementById('btn-sp-load').disabled = false;
-
-    // Mostra UI
-    document.getElementById('sp-prompt').style.display = 'none';
-    document.getElementById('proj-count').style.display = '';
-    document.getElementById('proj-search').style.display = '';
-    document.getElementById('proj-fase-filters').style.display = '';
-    document.getElementById('proj-view-tabs').style.display = '';
-    document.getElementById('btn-sp-new').style.display = '';
-
-    renderProjView();
-
-  } catch(e) {
-    spSetStatus('err', 'Errore di rete - controlla la connessione');
-    document.getElementById('btn-sp-load').disabled = false;
-    console.error('SP loadProgetti:', e);
-  }
-}
-
-// ═══════════════════════════════════════════════
-// STATO PROGETTI v119 — gestione progetti CRUD su SP
-// Riusa SP_LIST_ID e _spSiteId già definiti
-// Tag in Notes: [!alta|media|bassa] [%NN] [h:N]
-// ═══════════════════════════════════════════════
-const SP_STATE = {
-  view: 'kanban',
-  prio: '',
-  stato: '',
-  editId: null,
-  list: [],
-  sortCol: 'prio',         // colonna ordinamento default
-  sortDir: 'asc',          // 'asc' | 'desc'
-  groupByClient: false,    // raggruppamento per cliente (solo vista Lista)
-  collapsedGroups: {}      // {clientName: true} per gruppi compressi
-};
-
-function spToggleGroupClient(){
-  SP_STATE.groupByClient = !SP_STATE.groupByClient;
-  const btn = document.getElementById('sp-btn-group');
-  if(btn){
-    btn.classList.toggle('active', SP_STATE.groupByClient);
-  }
-  spRender();
-}
-
-function spToggleGroup(clientName){
-  SP_STATE.collapsedGroups[clientName] = !SP_STATE.collapsedGroups[clientName];
-  spRender();
-}
-
-function spToggleSort(col){
-  if(SP_STATE.sortCol === col){
-    SP_STATE.sortDir = SP_STATE.sortDir === 'asc' ? 'desc' : 'asc';
-  } else {
-    SP_STATE.sortCol = col;
-    SP_STATE.sortDir = 'asc';
-  }
-  spRender();
-}
-
-// Parsing tag dalle note
 function spParseNotes(notes){
   notes = notes || '';
-  const out = {prio:'', pct:0, ore:0, clean:notes};
-  const mP = notes.match(/\[!\s*(alta|media|bassa)\s*\]/i);
-  if(mP){ out.prio=mP[1].toLowerCase(); }
-  const mPct = notes.match(/\[%\s*(\d{1,3})\s*\]/);
-  if(mPct){ out.pct=Math.min(100,Math.max(0,parseInt(mPct[1])||0)); }
-  const mOre = notes.match(/\[h:\s*([\d.]+)\s*\]/);
-  if(mOre){ out.ore=parseFloat(mOre[1])||0; }
-  // clean: rimuove tag
-  out.clean = notes
-    .replace(/\[!\s*(alta|media|bassa)\s*\]/ig,'')
-    .replace(/\[%\s*\d{1,3}\s*\]/g,'')
-    .replace(/\[h:\s*[\d.]+\s*\]/g,'')
-    .trim();
+  var out = {prio:'', pct:0, ore:0, clean:notes};
+  var mP = notes.match(/\[!\s*(alta|media|bassa)\s*\]/i); if(mP) out.prio=mP[1].toLowerCase();
+  var mPct = notes.match(/\[%\s*(\d{1,3})\s*\]/); if(mPct) out.pct=Math.min(100,Math.max(0,parseInt(mPct[1])||0));
+  var mOre = notes.match(/\[h:\s*([\d.,]+)\s*\]/); if(mOre) out.ore=parseFloat(mOre[1].replace(',','.'))||0;
+  out.clean = notes.replace(/\[!\s*(alta|media|bassa)\s*\]/ig,'').replace(/\[%\s*\d{1,3}\s*\]/g,'').replace(/\[h:\s*[\d.,]+\s*\]/g,'').trim();
   return out;
 }
-
 function spBuildNotes(clean, prio, pct, ore){
-  let tags = [];
-  if(prio) tags.push('[!'+prio+']');
-  if(pct) tags.push('[%'+pct+']');
-  if(ore) tags.push('[h:'+ore+']');
-  const tagStr = tags.length ? tags.join(' ')+'\n' : '';
-  return tagStr + (clean||'');
+  var tags=[]; if(prio) tags.push('[!'+prio+']'); if(pct) tags.push('[%'+pct+']'); if(ore) tags.push('[h:'+ore+']');
+  return (tags.join(' ')+(tags.length&&clean?'\n':'')+(clean||'')).trim();
 }
+// data SharePoint → AAAA-MM-GG nel fuso locale (le date inserite da SharePoint sono a mezzanotte italiana = 23:00 UTC del giorno prima)
+function pjDate(iso){ if(!iso) return ''; var d=new Date(iso); if(isNaN(d)) return String(iso).split('T')[0];
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function pjToday(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function pjIsDone(p){ return /complet|chius|fatto/i.test(p.stato||''); }
+function pjStatoKey(s){ s=(s||'').toLowerCase(); if(/complet|chius|fatto/.test(s)) return 'done'; if(/blocc/.test(s)) return 'block'; if(/attesa/.test(s)) return 'wait'; if(/corso/.test(s)) return 'run'; return 'todo'; }
+function pjStatoColor(s){ return {done:'var(--green)',block:'var(--red)',wait:'var(--purple)',run:'var(--amber)',todo:'var(--text3)'}[pjStatoKey(s)]; }
+function pjFaseColor(f){ return FASE_COLORS[f]||'var(--text3)'; }
+function pjDueCls(p){ if(!p.dueDate||pjIsDone(p)) return ''; var t=pjToday(); if(p.dueDate<t) return 'late';
+  var d=(new Date(p.dueDate)-new Date(t))/864e5; return d<=7?'soon':''; }
+function pjFmtH(v){ v=+v||0; var h=Math.floor(v), m=Math.round((v-h)*60); if(m===60){h++;m=0;} return h+':'+String(m).padStart(2,'0'); }
 
-// Carica progetti da SP (riusa logica esistente di loadProgetti ma indipendente)
-async function spLoadProgetti(){
-  const btn = document.getElementById('sp-btn-load');
-  if(btn) btn.disabled = true;
+async function pjHeaders(json){
+  var tok = typeof anGetToken==='function' ? await anGetToken() : null;
+  if(!tok) throw new Error('Token non disponibile: rieffettua il login');
+  var h={'Authorization':'Bearer '+tok,'Accept':'application/json'}; if(json) h['Content-Type']='application/json';
+  return h;
+}
+async function pjSite(h){
+  if(_spSiteId) return _spSiteId;
+  var r=await fetch(GRAPH_BASE+'/sites/'+SP_SITE_HOSTNAME+':'+SP_SITE_PATH,{headers:h});
+  if(!r.ok) throw new Error('Sito SharePoint: HTTP '+r.status);
+  _spSiteId=(await r.json()).id; return _spSiteId;
+}
+async function pjLoadClienti(h){
+  if(_spClienti.length) return;
+  var url=GRAPH_BASE+'/sites/'+_spSiteId+'/lists/'+SP_CLIENT_LIST_ID+'/items?expand=fields(select=Title)&$top=999', all=[];
+  while(url){ var r=await fetch(url,{headers:h}); if(!r.ok) break; var d=await r.json(); all=all.concat(d.value||[]); url=d['@odata.nextLink']||null; }
+  _spClienti=all.map(function(i){return {id:parseInt(i.id)||0,name:(i.fields||{}).Title||''};}).filter(function(c){return c.name&&c.id>0;}).sort(function(a,b){return a.name.localeCompare(b.name);});
+}
+// valori ammessi di Fase e Stato letti dalle colonne della lista (così il menu coincide con SharePoint)
+async function pjLoadChoices(h){
   try{
-    const tok = typeof anGetToken === 'function' ? await anGetToken() : null;
-    if(!tok){ showToast('Token non disponibile - rieffettua il login'); btn.disabled=false; return; }
-    const headers = {'Authorization':'Bearer '+tok,'Accept':'application/json'};
-
-    if(!_spSiteId){
-      const sR = await fetch(GRAPH_BASE + '/sites/' + SP_SITE_HOSTNAME + ':' + SP_SITE_PATH, {headers});
-      if(!sR.ok) throw new Error('Site '+sR.status);
-      _spSiteId = (await sR.json()).id;
-    }
-
-    const url = GRAPH_BASE+'/sites/'+_spSiteId+'/lists/'+SP_LIST_ID+
-      '/items?expand=fields(select=Title,Client,ClientLookupId,Description,Category0,Progress,StartDate,DueDate,Notes)&$top=500';
-    const r = await fetch(url, {headers});
-    if(!r.ok) throw new Error('HTTP '+r.status);
-    const data = await r.json();
-    const items = (data.value||[]).map(i=>{
-      const f = i.fields||{};
-      const parsed = spParseNotes(f.Notes||'');
-      return {
-        id:        i.id,
-        title:     f.Description || '(senza titolo)',
-        client:    f.Client || '',
-        clientId:  f.ClientLookupId ? parseInt(f.ClientLookupId) : null,
-        cat:       f.Category0 || '',
-        stato:     f.Progress || 'Non iniziato',
-        startDate: f.StartDate ? f.StartDate.split('T')[0] : '',
-        dueDate:   f.DueDate ? f.DueDate.split('T')[0] : '',
-        prio:      parsed.prio,
-        pct:       parsed.pct,
-        ore:       parsed.ore,
-        notes:     parsed.clean,
-        notesRaw:  f.Notes || ''
-      };
+    var r=await fetch(GRAPH_BASE+'/sites/'+_spSiteId+'/lists/'+pjListId()+'/columns?$select=name,choice',{headers:h});
+    if(!r.ok) return;
+    (await r.json()).value.forEach(function(c){
+      if(c.name==='Category0'&&c.choice&&c.choice.choices&&c.choice.choices.length) PJ.choices.fase=c.choice.choices.slice();
+      if(c.name==='Progress'&&c.choice&&c.choice.choices&&c.choice.choices.length) PJ.choices.stato=c.choice.choices.slice();
     });
-
-    SP_STATE.list = items;
-    document.getElementById('cnt-stato-progetti').textContent = items.length;
-    document.getElementById('sp-count').textContent = items.length+' progetti';
-
-    // Carica clienti per il select (await per assicurarsi siano disponibili al primo Nuovo)
-    if(_spClienti.length === 0){
-      try{
-        const cR = await fetch(GRAPH_BASE+'/sites/'+_spSiteId+'/lists/'+SP_CLIENT_LIST_ID+'/items?expand=fields(select=Title)&$top=500',{headers});
-        if(cR.ok){
-          const cD = await cR.json();
-          _spClienti = (cD.value||[]).map(i=>({id:parseInt(i.id)||0,name:(i.fields||{}).Title||''})).filter(c=>c.name && c.id>0).sort((a,b)=>a.name.localeCompare(b.name));
-          console.log('Caricati '+_spClienti.length+' clienti');
-        } else {
-          console.warn('Errore caricamento clienti: HTTP '+cR.status);
-        }
-      }catch(e){ console.error('Errore fetch clienti:',e); }
+  }catch(e){ console.warn('pjLoadChoices',e); }
+}
+async function loadProgetti(){
+  spSetStatus('loading','Connessione a SharePoint…');
+  var btn=document.getElementById('btn-sp-load'); if(btn) btn.disabled=true;
+  try{
+    var h=await pjHeaders(); await pjSite(h);
+    if(!pjListId()) throw new Error('GUID lista Progetti mancante in Impostazioni');
+    var url=GRAPH_BASE+'/sites/'+_spSiteId+'/lists/'+pjListId()+'/items?expand=fields(select=Title,Client,ClientLookupId,Description,Category0,Progress,StartDate,DueDate,Notes)&$top=500', raw=[];
+    while(url){
+      var r=await fetch(url,{headers:h});
+      if(!r.ok){ throw new Error(r.status===401||r.status===403?'Accesso negato: rieffettua il login':'HTTP '+r.status); }
+      var d=await r.json(); raw=raw.concat(d.value||[]); url=d['@odata.nextLink']||null;
     }
-
-    spRender();
-    showToast(items.length+' progetti caricati');
+    await Promise.all([pjLoadChoices(h), pjLoadClienti(h).catch(function(){})]);
+    PJ.list=raw.map(function(i){
+      var f=i.fields||{}, n=spParseNotes(f.Notes||'');
+      return { id:String(i.id), title:f.Description||f.Title||'(senza titolo)', client:f.Client||'', clientId:f.ClientLookupId?parseInt(f.ClientLookupId):null,
+        fase:f.Category0||'', stato:f.Progress||'Non iniziato', startDate:pjDate(f.StartDate), dueDate:pjDate(f.DueDate),
+        prio:n.prio, pct:n.pct, ore:n.ore, note:n.clean, notesRaw:f.Notes||'', webUrl:i.webUrl||'', modified:i.lastModifiedDateTime||'' };
+    });
+    // compatibilità con il resto dell'app
+    state.progetti=PJ.list.map(function(p){ return Object.assign({progresso:p.stato}, p); });
+    PJ.loaded=true;
+    var cnt=document.getElementById('cnt-progetti'); if(cnt) cnt.textContent=PJ.list.filter(function(p){return !pjIsDone(p);}).length;
+    spSetStatus('ok', PJ.list.length+' progetti · '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}));
+    pjRender();
   }catch(e){
-    console.error('spLoadProgetti:',e);
-    showToast('Errore caricamento: '+e.message);
-  }finally{
-    if(btn) btn.disabled = false;
-  }
+    console.error('loadProgetti',e); spSetStatus('err', e.message||'Errore di rete'); showToast('Progetti: '+(e.message||e));
+  }finally{ if(btn) btn.disabled=false; }
 }
+var spLoadProgetti = loadProgetti;     // vecchio nome (Stato progetti)
+function renderProjView(){ pjRender(); }
 
-// Switch vista
-function spSetView(v){
-  SP_STATE.view = v;
-  document.querySelectorAll('.sp-vtab').forEach(t=>t.classList.toggle('active', t.dataset.vw===v));
-  spRender();
-}
-
-function spSetPrioFilter(el, p){
-  SP_STATE.prio = p;
-  document.querySelectorAll('.sp-filter-chip[data-prio]').forEach(c=>c.classList.remove('active'));
-  el.classList.add('active');
-  spRender();
-}
-
-function spSetStatoFilter(el, s){
-  SP_STATE.stato = s;
-  document.querySelectorAll('.sp-filter-chip[data-stato]').forEach(c=>c.classList.remove('active'));
-  el.classList.add('active');
-  spRender();
-}
-
-// Helper data
-function spDueClass(d){
-  if(!d) return '';
-  const today = new Date(); today.setHours(0,0,0,0);
-  const due = new Date(d);
-  const diff = (due - today) / (1000*60*60*24);
-  if(diff < 0) return 'overdue';
-  if(diff <= 7) return 'soon';
-  return '';
-}
-function spFmtDate(d){
-  if(!d) return '—';
-  const dt = new Date(d);
-  return dt.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit'});
-}
-function spStatoCls(s){
-  s=(s||'').toLowerCase();
-  if(s.includes('non')) return 's-prev';
-  if(s.includes('corso')) return 's-corso';
-  if(s.includes('attesa')) return 's-attesa';
-  if(s.includes('comple') || s.includes('fatto') || s.includes('chiuso')) return 's-fatto';
-  return 's-prev';
-}
-function spStatoColCls(s){
-  s=(s||'').toLowerCase();
-  if(s.includes('non')) return 'k-prev';
-  if(s.includes('corso')) return 'k-corso';
-  if(s.includes('attesa')) return 'k-attesa';
-  if(s.includes('comple') || s.includes('fatto') || s.includes('chiuso')) return 'k-fatto';
-  return '';
-}
-function spPctCls(p){
-  if(p>=100) return 'green';
-  if(p>=50) return 'yellow';
-  return '';
-}
-
-// Filtra
-function spFiltered(){
-  const q = (document.getElementById('sp-search')?.value||'').toLowerCase();
-  return SP_STATE.list.filter(p=>{
-    if(SP_STATE.prio && p.prio!==SP_STATE.prio) return false;
-    if(SP_STATE.stato && p.stato!==SP_STATE.stato) return false;
-    if(q){
-      const hay = (p.title+' '+p.client+' '+p.cat+' '+p.notes).toLowerCase();
-      if(!hay.includes(q)) return false;
+function pjFiltered(skipKpi){
+  var q=(document.getElementById('pj-q')||{}).value; q=(q||'').toLowerCase().trim();
+  var t=pjToday();
+  return PJ.list.filter(function(p){
+    if(PJ.fase && p.fase!==PJ.fase) return false;
+    if(PJ.prio && p.prio!==PJ.prio) return false;
+    if(q && (p.title+' '+p.client+' '+p.note+' '+p.fase+' '+p.stato).toLowerCase().indexOf(q)<0) return false;
+    if(!skipKpi && PJ.kpi){
+      var k=pjStatoKey(p.stato);
+      if(PJ.kpi==='attivi' && k==='done') return false;
+      if(PJ.kpi==='corso' && k!=='run') return false;
+      if(PJ.kpi==='fermi' && k!=='wait' && k!=='block') return false;
+      if(PJ.kpi==='scaduti' && pjDueCls(p)!=='late') return false;
+      if(PJ.kpi==='scadenza' && pjDueCls(p)!=='soon') return false;
+      if(PJ.kpi==='completati' && k!=='done') return false;
     }
     return true;
   });
 }
+function pjSetView(v){ PJ.view=v; _projCurrentView=v; try{savePrefs();}catch(e){} pjRender(); }
+function pjSetKpi(k){ PJ.kpi = PJ.kpi===k ? '' : k; pjRender(); }
+function pjSetFase(f){ PJ.fase = PJ.fase===f ? '' : f; pjRender(); }
+function pjSetPrio(p){ PJ.prio = PJ.prio===p ? '' : p; pjRender(); }
+function pjSetGroup(g){ PJ.group=g; pjRender(); }
 
-// Render principale
-function spRender(){
-  const list = spFiltered();
-  document.getElementById('sp-count').textContent = list.length+' progetti';
-
-  const empty = document.getElementById('sp-empty');
-  const kView = document.getElementById('sp-kanban-view');
-  const lView = document.getElementById('sp-lista-view');
-
-  if(SP_STATE.list.length === 0){
-    empty.style.display=''; kView.style.display='none'; lView.style.display='none';
-    return;
-  }
-  empty.style.display='none';
-
-  if(SP_STATE.view==='kanban'){
-    kView.style.display=''; lView.style.display='none';
-    spRenderKanban(list);
-  } else {
-    kView.style.display='none'; lView.style.display='';
-    spRenderLista(list);
-  }
+function pjRender(){
+  document.querySelectorAll('#pj-views button').forEach(function(b){ b.classList.toggle('on', b.dataset.v===PJ.view); });
+  if(!PJ.loaded) return;
+  var base=pjFiltered(true), list=pjFiltered(false);
+  var cnt=function(fn){ return base.filter(fn).length; };
+  var K=[['attivi','Attivi',cnt(function(p){return !pjIsDone(p);}),''],['corso','In corso',cnt(function(p){return pjStatoKey(p.stato)==='run';}),'warn'],
+    ['fermi','In attesa / bloccati',cnt(function(p){var k=pjStatoKey(p.stato);return k==='wait'||k==='block';}),''],
+    ['scaduti','Scaduti',cnt(function(p){return pjDueCls(p)==='late';}),'bad'],['scadenza','Scadono in 7 gg',cnt(function(p){return pjDueCls(p)==='soon';}),'warn'],
+    ['completati','Completati',cnt(pjIsDone),'ok']];
+  document.getElementById('pj-kpis').innerHTML=K.map(function(k){ return '<button class="pj-kpi '+k[3]+(PJ.kpi===k[0]?' on':'')+'" onclick="pjSetKpi(\''+k[0]+'\')"><div class="pj-kpi-v">'+k[2]+'</div><div class="pj-kpi-l">'+k[1]+'</div></button>'; }).join('');
+  var fasi=PJ.choices.fase.slice(); PJ.list.forEach(function(p){ if(p.fase&&fasi.indexOf(p.fase)<0) fasi.push(p.fase); });
+  var fh='<span class="pj-flbl">Fase</span>'+fasi.map(function(f){ var n=PJ.list.filter(function(p){return p.fase===f;}).length;
+      return '<button class="pj-chip'+(PJ.fase===f?' on':'')+'" style="--c:'+pjFaseColor(f)+'" onclick="pjSetFase(\''+escHtml(f).replace(/'/g,"\\'")+'\')"><i></i>'+escHtml(f)+' <b>'+n+'</b></button>'; }).join('')
+    +'<span class="pj-sep"></span><span class="pj-flbl">Priorità</span>'
+    +[['alta','Alta','var(--red)'],['media','Media','var(--amber)'],['bassa','Bassa','var(--text3)']].map(function(x){ return '<button class="pj-chip'+(PJ.prio===x[0]?' on':'')+'" style="--c:'+x[2]+'" onclick="pjSetPrio(\''+x[0]+'\')"><i></i>'+x[1]+'</button>'; }).join('');
+  if(PJ.view==='kanban') fh+='<span class="pj-flbl" style="margin-left:auto">Colonne</span><div class="pj-seg"><button class="'+(PJ.group==='fase'?'on':'')+'" onclick="pjSetGroup(\'fase\')">Fase</button><button class="'+(PJ.group==='stato'?'on':'')+'" onclick="pjSetGroup(\'stato\')">Stato</button></div>';
+  if(PJ.view==='lista') fh+='<label class="pj-flbl" style="margin-left:auto;display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" '+(PJ.groupCli?'checked':'')+' onchange="PJ.groupCli=this.checked;pjRender()"> Raggruppa per cliente</label>';
+  if(PJ.fase||PJ.prio||PJ.kpi) fh+='<button class="pj-chip" onclick="PJ.fase=\'\';PJ.prio=\'\';PJ.kpi=\'\';pjRender()">✕ Azzera filtri</button>';
+  document.getElementById('pj-filters').innerHTML=fh;
+  var body=document.getElementById('pj-body');
+  if(!PJ.list.length){ body.innerHTML='<div class="pj-empty">Nessun progetto in SharePoint. Premi <b style="color:var(--text2)">Nuovo progetto</b>.</div>'; return; }
+  if(PJ.view==='kanban') pjRenderKanban(body,list);
+  else if(PJ.view==='lista') pjRenderLista(body,list);
+  else if(PJ.view==='clienti') pjRenderClienti(body,list);
+  else pjRenderGrafici(body,list);
+}
+function pjCardHtml(p, show){
+  var due=pjDueCls(p), meta='';
+  if(show==='fase' && p.fase) meta+='<span class="pj-badge" style="--c:'+pjFaseColor(p.fase)+'">'+escHtml(p.fase)+'</span>';
+  if(show==='stato') meta+='<span class="pj-badge" style="--c:'+pjStatoColor(p.stato)+'">'+escHtml(p.stato)+'</span>';
+  if(p.dueDate) meta+='<span class="pj-due '+due+'">'+(due==='late'?'Scaduto ':'')+'📅 '+fmtDate(p.dueDate)+'</span>';
+  if(p.ore) meta+='<span>⏱ '+pjFmtH(p.ore)+'</span>';
+  return '<div class="pj-card'+(pjIsDone(p)?' done':'')+'" draggable="true" data-id="'+p.id+'" onclick="pjOpen(\''+p.id+'\')" ondragstart="pjDragStart(event,\''+p.id+'\')" ondragend="pjDragEnd(event)">'
+    +'<div class="pj-card-cli">'+escHtml(p.client||'— senza cliente —')+(p.prio?'<span class="pj-prio '+p.prio+'" title="Priorità '+p.prio+'"></span>':'')+'</div>'
+    +'<div class="pj-card-t">'+escHtml(p.title)+'</div>'
+    +(meta?'<div class="pj-card-m">'+meta+'</div>':'')
+    +(p.pct?'<div class="pj-pct"><div><span style="width:'+p.pct+'%"></span></div><em>'+p.pct+'%</em></div>':'')+'</div>';
+}
+function pjRenderKanban(body,list){
+  var cols, key, show;
+  if(PJ.group==='stato'){ cols=PJ.choices.stato.slice(); list.forEach(function(p){ if(cols.indexOf(p.stato)<0) cols.push(p.stato); }); key='stato'; show='fase'; }
+  else { cols=PJ.choices.fase.slice(); list.forEach(function(p){ if(p.fase&&cols.indexOf(p.fase)<0) cols.push(p.fase); }); if(list.some(function(p){return !p.fase;})) cols.push(''); key='fase'; show='stato'; }
+  var order={alta:0,media:1,bassa:2,'':3};
+  body.innerHTML='<div class="pj-kanban">'+cols.map(function(c){
+    var items=list.filter(function(p){return (p[key]||'')===c;}).sort(function(a,b){ return (pjIsDone(a)-pjIsDone(b)) || (order[a.prio]-order[b.prio]) || ((a.dueDate||'9')<(b.dueDate||'9')?-1:1); });
+    var col=key==='fase'?pjFaseColor(c):pjStatoColor(c);
+    return '<div class="pj-col" data-k="'+key+'" data-v="'+escHtml(c)+'" ondragover="pjDragOver(event)" ondragleave="this.classList.remove(\'drop\')" ondrop="pjDrop(event)">'
+      +'<div class="pj-col-h" style="--c:'+col+'"><i></i>'+(c?escHtml(c):'Senza fase')+'<b>'+items.length+'</b></div>'
+      +'<div class="pj-cards">'+(items.map(function(p){return pjCardHtml(p,show);}).join('')||'<div class="pj-colempty">—</div>')+'</div></div>';
+  }).join('')+'</div>';
+}
+// trascina una scheda in un'altra colonna = cambia fase o stato
+function pjDragStart(e,id){ PJ.dragId=id; e.dataTransfer.effectAllowed='move'; try{e.dataTransfer.setData('text/plain',id);}catch(x){} e.currentTarget.classList.add('dragging'); }
+function pjDragEnd(e){ e.currentTarget.classList.remove('dragging'); document.querySelectorAll('.pj-col.drop').forEach(function(c){c.classList.remove('drop');}); }
+function pjDragOver(e){ e.preventDefault(); e.currentTarget.classList.add('drop'); }
+async function pjDrop(e){
+  e.preventDefault(); var col=e.currentTarget; col.classList.remove('drop');
+  var p=PJ.list.find(function(x){return x.id===PJ.dragId;}); PJ.dragId=null; if(!p) return;
+  var k=col.dataset.k, v=col.dataset.v; if((p[k]||'')===v) return;
+  var old=p[k]; p[k]=v; pjRender();
+  try{ await pjPatch(p.id, k==='fase'?{Category0:v||null}:{Progress:v}); showToast((k==='fase'?'Fase':'Stato')+': '+(v||'nessuna')); }
+  catch(err){ p[k]=old; pjRender(); showToast('Non salvato: '+err.message); }
+}
+async function pjPatch(id, fields){
+  var h=await pjHeaders(true); await pjSite(h);
+  var r=await fetch(GRAPH_BASE+'/sites/'+_spSiteId+'/lists/'+pjListId()+'/items/'+id+'/fields',{method:'PATCH',headers:h,body:JSON.stringify(fields)});
+  if(!r.ok){ var t=await r.text().catch(function(){return '';}); var m='HTTP '+r.status; try{m=JSON.parse(t).error.message||m;}catch(x){} throw new Error(m); }
+}
+function pjRenderLista(body,list){
+  var C=[['client','Cliente'],['title','Progetto'],['fase','Fase'],['stato','Stato'],['prio','Priorità'],['pct','%'],['startDate','Inizio'],['dueDate','Scadenza'],['ore','Ore']];
+  var k=_projSortKey, dir=_projSortAsc?1:-1, po={alta:0,media:1,bassa:2,'':3};
+  var cmp=function(a,b){ var x=a[k], y=b[k];
+    if(k==='prio'){x=po[a.prio];y=po[b.prio];} else if(k==='pct'||k==='ore'){x=+x||0;y=+y||0;}
+    else if(k==='startDate'||k==='dueDate'){ if(!x&&!y) return 0; if(!x) return 1; if(!y) return -1; }
+    else { x=String(x||'').toLowerCase(); y=String(y||'').toLowerCase(); }
+    return x<y?-dir:x>y?dir:0; };
+  var row=function(p){ var due=pjDueCls(p);
+    return '<tr onclick="pjOpen(\''+p.id+'\')"><td style="font-weight:600;color:var(--text2)">'+escHtml(p.client||'—')+'</td><td style="color:var(--text);font-weight:500">'+escHtml(p.title)+'</td>'
+      +'<td>'+(p.fase?'<span class="pj-badge" style="--c:'+pjFaseColor(p.fase)+'">'+escHtml(p.fase)+'</span>':'—')+'</td>'
+      +'<td><span class="pj-badge" style="--c:'+pjStatoColor(p.stato)+'">'+escHtml(p.stato)+'</span></td>'
+      +'<td>'+(p.prio?'<span style="display:inline-flex;align-items:center;gap:5px"><span class="pj-prio '+p.prio+'" style="margin:0"></span>'+p.prio+'</span>':'—')+'</td>'
+      +'<td style="min-width:90px">'+(p.pct?'<div class="pj-pct" style="margin:0"><div><span style="width:'+p.pct+'%"></span></div><em>'+p.pct+'%</em></div>':'—')+'</td>'
+      +'<td style="font-family:var(--mono);font-size:11px;color:var(--text3)">'+(p.startDate?fmtDate(p.startDate):'—')+'</td>'
+      +'<td class="pj-due '+due+'" style="font-family:var(--mono);font-size:11px">'+(p.dueDate?fmtDate(p.dueDate):'—')+'</td>'
+      +'<td class="num">'+(p.ore?pjFmtH(p.ore):'—')+'</td></tr>'; };
+  var html='';
+  if(PJ.groupCli){
+    var g={}; list.forEach(function(p){ var n=p.client||'— senza cliente —'; (g[n]=g[n]||[]).push(p); });
+    Object.keys(g).sort().forEach(function(n){ var c=!!PJ.collapsed[n];
+      html+='<tr class="grp" onclick="PJ.collapsed[\''+escHtml(n).replace(/'/g,"\\'")+'\']='+(!c)+';pjRender()"><td colspan="9">'+(c?'▸':'▾')+' '+escHtml(n)+' · '+g[n].length+'</td></tr>';
+      if(!c) html+=g[n].sort(cmp).map(row).join(''); });
+  } else html=list.slice().sort(cmp).map(row).join('');
+  body.innerHTML='<div class="pj-tblwrap"><table class="pj-tbl"><thead><tr>'+C.map(function(c){ return '<th class="'+(k===c[0]?'on':'')+'" onclick="pjSort(\''+c[0]+'\')">'+c[1]+(k===c[0]?(_projSortAsc?' ▲':' ▼'):'')+'</th>'; }).join('')
+    +'</tr></thead><tbody>'+(html||'<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:30px">Nessun progetto con questi filtri</td></tr>')+'</tbody></table></div>';
+}
+function pjSort(k){ if(_projSortKey===k) _projSortAsc=!_projSortAsc; else { _projSortKey=k; _projSortAsc=true; } try{savePrefs();}catch(e){} pjRender(); }
+function pjRenderClienti(body,list){
+  var g={}; list.forEach(function(p){ var n=p.client||'— senza cliente —'; (g[n]=g[n]||[]).push(p); });
+  var names=Object.keys(g).sort(function(a,b){ return g[b].filter(function(p){return !pjIsDone(p);}).length-g[a].filter(function(p){return !pjIsDone(p);}).length || a.localeCompare(b); });
+  if(!PJ.cliSel || !g[PJ.cliSel]) PJ.cliSel=names[0]||null;
+  var left=names.map(function(n){ var att=g[n].filter(function(p){return !pjIsDone(p);}).length;
+    return '<div class="pj-cli-row'+(PJ.cliSel===n?' on':'')+'" onclick="PJ.cliSel=\''+escHtml(n).replace(/'/g,"\\'")+'\';pjRender()"><div class="pj-cli-av">'+initials(n)+'</div><div style="min-width:0;flex:1"><div class="pj-cli-n">'+escHtml(n)+'</div><div class="pj-cli-s">'+att+' attivi · '+g[n].length+' totali</div></div></div>'; }).join('');
+  var sel=PJ.cliSel?g[PJ.cliSel]:[];
+  var right=PJ.cliSel?'<div class="pj-cli-hd"><h3>'+escHtml(PJ.cliSel)+'</h3><span class="tag-count">'+sel.length+' progetti</span></div>'+sel.sort(function(a,b){return pjIsDone(a)-pjIsDone(b);}).map(function(p){return pjCardHtml(p,'both');}).join(''):'';
+  body.innerHTML='<div class="pj-cli"><div class="pj-cli-list">'+(left||'<div class="pj-colempty">Nessun cliente</div>')+'</div><div class="pj-cli-det">'+right+'</div></div>';
+}
+function pjRenderGrafici(body,list){
+  body.innerHTML='<div class="pj-charts"><div class="pj-chart"><h4>Progetti attivi per cliente</h4><div><canvas id="pjc1"></canvas></div></div><div class="pj-chart"><h4>Per fase</h4><div><canvas id="pjc2"></canvas></div></div>'
+    +'<div class="pj-chart"><h4>Per stato</h4><div><canvas id="pjc3"></canvas></div></div><div class="pj-chart"><h4>Scadenze nei prossimi 6 mesi</h4><div><canvas id="pjc4"></canvas></div></div></div>';
+  if(typeof Chart==='undefined') return;
+  Object.keys(PJ.charts).forEach(function(k){ try{PJ.charts[k].destroy();}catch(e){} }); PJ.charts={};
+  var cs=getComputedStyle(document.documentElement), v=function(n,f){ return (cs.getPropertyValue(n)||'').trim()||f; };
+  var ink3=v('--ink-3','#9a8878'), grid=v('--border-1','rgba(255,255,255,.07)');
+  var res=function(c){ var m=/^var\((--[^,)]+)/.exec(c); return m?v(m[1],'#888'):c; };
+  var att=list.filter(function(p){return !pjIsDone(p);}), byC={};
+  att.forEach(function(p){ var n=p.client||'—'; byC[n]=(byC[n]||0)+1; });
+  var top=Object.keys(byC).sort(function(a,b){return byC[b]-byC[a];}).slice(0,12);
+  var ax={x:{ticks:{color:ink3,font:{size:10},maxRotation:35},grid:{display:false}},y:{beginAtZero:true,ticks:{color:ink3,precision:0},grid:{color:grid}}};
+  PJ.charts.c1=new Chart(document.getElementById('pjc1'),{type:'bar',data:{labels:top,datasets:[{data:top.map(function(n){return byC[n];}),backgroundColor:v('--brand','#c0392b'),borderRadius:4}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:ax}});
+  var dn=function(id,obj,colfn){ var ks=Object.keys(obj); return new Chart(document.getElementById(id),{type:'doughnut',data:{labels:ks,datasets:[{data:ks.map(function(k){return obj[k];}),backgroundColor:ks.map(function(k){return res(colfn(k));}),borderColor:v('--surface-1','#141414'),borderWidth:3}]},
+    options:{maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'right',labels:{color:ink3,font:{size:11},boxWidth:10,boxHeight:10}}}}}); };
+  var byF={}, byS={}; list.forEach(function(p){ var f=p.fase||'Senza fase'; byF[f]=(byF[f]||0)+1; byS[p.stato]=(byS[p.stato]||0)+1; });
+  PJ.charts.c2=dn('pjc2',byF,pjFaseColor); PJ.charts.c3=dn('pjc3',byS,pjStatoColor);
+  var M=[], now=new Date(); for(var i=0;i<6;i++){ var d=new Date(now.getFullYear(),now.getMonth()+i,1); M.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')); }
+  var late=att.filter(function(p){return pjDueCls(p)==='late';}).length;
+  PJ.charts.c4=new Chart(document.getElementById('pjc4'),{type:'bar',data:{labels:['Scaduti'].concat(M.map(function(m){ return new Date(m+'-01').toLocaleDateString('it-IT',{month:'short',year:'2-digit'}); })),
+    datasets:[{data:[late].concat(M.map(function(m){ return att.filter(function(p){return p.dueDate&&p.dueDate.slice(0,7)===m&&pjDueCls(p)!=='late';}).length; })),backgroundColor:[v('--danger','#f05c5c')].concat(M.map(function(){return v('--warning','#f5a623');})),borderRadius:4}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:ax}});
 }
 
-function spRenderKanban(list){
-  const cols = ['Non iniziato','In corso','In attesa','Completato'];
-  const html = cols.map(col=>{
-    const items = list.filter(p=>p.stato===col);
-    return `<div class="sp-kcol">
-      <div class="sp-kcol-hdr ${spStatoColCls(col)}">
-        <span>${col}</span>
-        <span class="sp-kcol-cnt">${items.length}</span>
-      </div>
-      <div class="sp-kcards">
-        ${items.map(p=>spCardHtml(p)).join('') || '<div style="font-size:11px;color:var(--text3);text-align:center;padding:14px 0">—</div>'}
-      </div>
-    </div>`;
-  }).join('');
-  document.getElementById('sp-kanban-view').innerHTML = html;
+// ── Pannello nuovo / modifica ──
+function pjFillSelect(id, values, cur, emptyLbl){
+  var vals=values.slice(); if(cur && vals.indexOf(cur)<0) vals.push(cur);
+  document.getElementById(id).innerHTML=(emptyLbl!=null?'<option value="">'+emptyLbl+'</option>':'')+vals.map(function(x){ return '<option value="'+escHtml(x)+'">'+escHtml(x)+'</option>'; }).join('');
+  document.getElementById(id).value=cur||'';
 }
-
-function spCardHtml(p){
-  const dueCls = spDueClass(p.dueDate);
-  const pctCls = spPctCls(p.pct);
-  return `<div class="sp-card ${p.prio?'prio-'+p.prio:''}" onclick="spOpenPanel('${p.id}')">
-    <div class="sp-card-title">${spEsc(p.title)}</div>
-    ${p.client ? `<div class="sp-card-cli">${spEsc(p.client)}</div>` : ''}
-    <div class="sp-card-meta">
-      <div class="sp-card-pct">
-        <div class="sp-pct-bar"><div class="sp-pct-fill ${pctCls}" style="width:${p.pct}%"></div></div>
-        <span class="sp-pct-num">${p.pct}%</span>
-      </div>
-      ${p.dueDate ? `<div class="sp-card-due ${dueCls}">📅 ${spFmtDate(p.dueDate)}</div>` : ''}
-    </div>
-  </div>`;
+async function pjOpen(id){
+  var p = id ? PJ.list.find(function(x){return x.id===String(id);}) : null;
+  if(id && !p) return;
+  PJ.editId = p ? p.id : null;
+  if(!_spClienti.length){ try{ var h=await pjHeaders(); await pjSite(h); await pjLoadClienti(h); }catch(e){} }
+  document.getElementById('pj-cli-list').innerHTML=_spClienti.map(function(c){ return '<option value="'+escHtml(c.name)+'">'; }).join('');
+  p = p || {title:'',client:'',clientId:null,fase:PJ.fase||PJ.choices.fase[0]||'',stato:PJ.choices.stato[0]||'Non iniziato',startDate:pjToday(),dueDate:'',prio:'',pct:0,ore:0,note:''};
+  document.getElementById('pj-p-title').textContent = PJ.editId ? 'Modifica progetto' : 'Nuovo progetto';
+  document.getElementById('pj-f-cli').value=p.client||'';
+  document.getElementById('pj-f-title').value=p.title||'';
+  pjFillSelect('pj-f-fase', PJ.choices.fase, p.fase, '— nessuna —');
+  pjFillSelect('pj-f-stato', PJ.choices.stato, p.stato, null);
+  document.getElementById('pj-f-prio').value=p.prio||'';
+  document.getElementById('pj-f-ore').value=p.ore||'';
+  document.getElementById('pj-f-start').value=p.startDate||'';
+  document.getElementById('pj-f-due').value=p.dueDate||'';
+  document.getElementById('pj-f-pct').value=p.pct||0; document.getElementById('pj-f-pct-rg').value=p.pct||0;
+  document.getElementById('pj-f-note').value=p.note||'';
+  document.getElementById('pj-f-meta').textContent = PJ.editId && p.modified ? 'Ultima modifica su SharePoint: '+new Date(p.modified).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}) : '';
+  document.getElementById('pj-btn-del').style.display = PJ.editId ? '' : 'none';
+  var sp=document.getElementById('pj-btn-sp'); sp.style.display = PJ.editId && p.webUrl ? '' : 'none'; if(p.webUrl) sp.href=p.webUrl;
+  document.getElementById('pj-err').style.display='none';
+  var b=document.getElementById('pj-btn-save'); b.disabled=false; b.textContent='Salva';
+  document.getElementById('pj-overlay').classList.add('open'); document.getElementById('pj-panel').classList.add('open');
+  setTimeout(function(){ document.getElementById(PJ.editId?'pj-f-title':'pj-f-cli').focus(); },50);
 }
-
-function spRenderLista(list){
-  const col = SP_STATE.sortCol;
-  const dir = SP_STATE.sortDir;
-  const mul = dir === 'asc' ? 1 : -1;
-  const prioOrd = {alta:0,media:1,bassa:2,'':3};
-  const statoOrd = {'Non iniziato':0,'In corso':1,'In attesa':2,'Completato':3};
-
-  function cmp(a,b){
-    let av = a[col], bv = b[col];
-    if(col === 'prio'){ av = prioOrd[a.prio]; bv = prioOrd[b.prio]; }
-    else if(col === 'stato'){ av = statoOrd[a.stato]??99; bv = statoOrd[b.stato]??99; }
-    else if(col === 'pct' || col === 'ore'){ av = parseFloat(a[col])||0; bv = parseFloat(b[col])||0; }
-    else if(col === 'dueDate'){
-      if(!a.dueDate && !b.dueDate) return 0;
-      if(!a.dueDate) return 1;
-      if(!b.dueDate) return -1;
-      return (a.dueDate < b.dueDate ? -1 : 1) * mul;
-    }
-    else { av = (av||'').toString().toLowerCase(); bv = (bv||'').toString().toLowerCase(); }
-    if(av < bv) return -1 * mul;
-    if(av > bv) return 1 * mul;
-    return 0;
-  }
-
-  // Aggiorna indicatori header
-  document.querySelectorAll('.sp-th-sort').forEach(th=>{
-    th.classList.remove('active');
-    const ind = th.querySelector('.sp-sort-ind');
-    if(ind) ind.textContent = '';
-    if(th.dataset.col === col){
-      th.classList.add('active');
-      if(ind) ind.textContent = dir === 'asc' ? '▲' : '▼';
-    }
-  });
-
-  const rowHtml = (p)=>{
-    const pctCls = spPctCls(p.pct);
-    const dueCls = spDueClass(p.dueDate);
-    return `<tr class="${p.prio?'prio-'+p.prio:''}" onclick="spOpenPanel('${p.id}')">
-      <td style="color:var(--text2);font-weight:600">${spEsc(p.client)||'—'}</td>
-      <td><b>${spEsc(p.title)}</b></td>
-      <td style="color:var(--text2)">${spEsc(p.cat)||'—'}</td>
-      <td><span class="sp-stato-badge ${spStatoCls(p.stato)}">${p.stato}</span></td>
-      <td>${p.prio?'<span class="sp-prio-badge '+p.prio+'">'+p.prio+'</span>':'—'}</td>
-      <td><div class="sp-card-pct"><div class="sp-pct-bar" style="min-width:50px"><div class="sp-pct-fill ${pctCls}" style="width:${p.pct}%"></div></div><span class="sp-pct-num">${p.pct}%</span></div></td>
-      <td class="sp-due-${dueCls||'far'}">${spFmtDate(p.dueDate)}</td>
-      <td style="color:var(--text2)">${p.ore?p.ore+'h':'—'}</td>
-    </tr>`;
-  };
-
-  let html = '';
-
-  if(SP_STATE.groupByClient){
-    // Raggruppamento per cliente
-    const groups = {};
-    list.forEach(p=>{
-      const k = p.client || '(senza cliente)';
-      if(!groups[k]) groups[k] = [];
-      groups[k].push(p);
-    });
-    const groupNames = Object.keys(groups).sort((a,b)=> a.localeCompare(b));
-    groupNames.forEach(name=>{
-      const items = groups[name].slice().sort(cmp);
-      const collapsed = !!SP_STATE.collapsedGroups[name];
-      html += `<tr class="sp-group-row ${collapsed?'collapsed':''}" onclick="spToggleGroup('${name.replace(/'/g,"\\'")}')">
-        <td colspan="8">
-          <span class="sp-group-arrow">▼</span>
-          ${spEsc(name)}
-          <span class="sp-group-cnt">${items.length}</span>
-        </td>
-      </tr>`;
-      if(!collapsed){
-        html += items.map(rowHtml).join('');
-      }
-    });
-  } else {
-    const sorted = list.slice().sort(cmp);
-    html = sorted.map(rowHtml).join('');
-  }
-
-  document.getElementById('sp-lista-body').innerHTML = html || '<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:30px">Nessun progetto</td></tr>';
-}
-
-function spEsc(s){
-  if(!s) return '';
-  return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-// SIDE PANEL
-async function spOpenPanel(id){
-  SP_STATE.editId = id;
-  const isNew = !id;
-  document.getElementById('sp-side-title').textContent = isNew ? 'Nuovo progetto' : 'Modifica progetto';
-  document.getElementById('sp-btn-del').style.display = isNew ? 'none' : '';
-
-  // Se i clienti non sono ancora caricati, prova a caricarli ora
-  if(_spClienti.length === 0){
-    try{
-      const tok = await anGetToken();
-      const headers = {'Authorization':'Bearer '+tok,'Accept':'application/json'};
-      if(!_spSiteId){
-        const sR = await fetch(GRAPH_BASE + '/sites/' + SP_SITE_HOSTNAME + ':' + SP_SITE_PATH, {headers});
-        if(sR.ok) _spSiteId = (await sR.json()).id;
-      }
-      const cR = await fetch(GRAPH_BASE+'/sites/'+_spSiteId+'/lists/'+SP_CLIENT_LIST_ID+'/items?expand=fields(select=Title)&$top=500',{headers});
-      if(cR.ok){
-        const cD = await cR.json();
-        _spClienti = (cD.value||[]).map(i=>({id:parseInt(i.id)||0,name:(i.fields||{}).Title||''})).filter(c=>c.name && c.id>0).sort((a,b)=>a.name.localeCompare(b.name));
-      }
-    }catch(e){ console.error('Caricamento clienti on-demand:',e); }
-  }
-
-  // Popola select clienti
-  const selCli = document.getElementById('sp-f-client');
-  selCli.innerHTML = '<option value="">— nessuno —</option>' +
-    _spClienti.map(c=>`<option value="${c.id}" data-name="${spEsc(c.name)}">${spEsc(c.name)}</option>`).join('');
-
-  let p;
-  if(isNew){
-    p = {title:'',client:'',clientId:null,cat:'',stato:'Non iniziato',startDate:'',dueDate:'',prio:'',pct:0,ore:0,notes:''};
-  } else {
-    p = SP_STATE.list.find(x=>x.id===id) || {};
-  }
-
-  document.getElementById('sp-f-title').value = p.title||'';
-  selCli.value = p.clientId||'';
-  document.getElementById('sp-f-cat').value = p.cat||'';
-  document.getElementById('sp-f-stato').value = p.stato||'Non iniziato';
-  document.getElementById('sp-f-prio').value = p.prio||'';
-  document.getElementById('sp-f-ore').value = p.ore||'';
-  document.getElementById('sp-f-start').value = p.startDate||'';
-  document.getElementById('sp-f-due').value = p.dueDate||'';
-  document.getElementById('sp-f-pct').value = p.pct||0;
-  document.getElementById('sp-f-pct-rg').value = p.pct||0;
-  document.getElementById('sp-f-note').value = p.notes||'';
-
-  document.getElementById('sp-side-overlay').classList.add('open');
-  document.getElementById('sp-side-panel').classList.add('open');
-}
-
-function spClosePanel(){
-  document.getElementById('sp-side-overlay').classList.remove('open');
-  document.getElementById('sp-side-panel').classList.remove('open');
-  SP_STATE.editId = null;
-}
-
-async function spSave(){
-  console.group('🟢 spSave - Salvataggio progetto');
-  const title = document.getElementById('sp-f-title').value.trim();
-  if(!title){ showToast('Inserisci un titolo'); console.groupEnd(); return; }
-
-  const selCli = document.getElementById('sp-f-client');
-  const clientId = selCli.value ? parseInt(selCli.value) : null;
-  const clientName = clientId && selCli.selectedIndex>=0 ? selCli.options[selCli.selectedIndex].dataset.name : '';
-  const cat = document.getElementById('sp-f-cat').value.trim();
-  const stato = document.getElementById('sp-f-stato').value;
-  const prio = document.getElementById('sp-f-prio').value;
-  const ore = parseFloat(document.getElementById('sp-f-ore').value)||0;
-  const start = document.getElementById('sp-f-start').value;
-  const due = document.getElementById('sp-f-due').value;
-  const pct = parseInt(document.getElementById('sp-f-pct').value)||0;
-  const noteClean = document.getElementById('sp-f-note').value.trim();
-  const notes = spBuildNotes(noteClean, prio, pct, ore);
-
-  console.log('Cliente selezionato:', {clientId, clientName, selValue: selCli.value, _spClientiCount: _spClienti.length});
-
-  // Costruzione fields
-  const fields = {
-    Title: title,            // SP usa Title come campo principale
-    Description: title,
-    Category0: cat || null,
-    Progress: stato,
-    Notes: notes
-  };
-
-  // ClientLookupId per il campo lookup (replica saveProjForm)
-  if(clientId && !isNaN(clientId)){
-    fields.ClientLookupId = clientId;
-    console.log('✓ ClientLookupId aggiunto:', clientId, '(tipo:', typeof clientId, ')');
-  } else {
-    console.warn('⚠ Nessun cliente selezionato o ID non valido:', selCli.value);
-  }
-
-  if(start) fields.StartDate = start + 'T00:00:00Z';
-  if(due)   fields.DueDate   = due   + 'T00:00:00Z';
-
-  console.log('Body fields completo:', JSON.parse(JSON.stringify(fields)));
-
+function pjClose(){ document.getElementById('pj-overlay').classList.remove('open'); document.getElementById('pj-panel').classList.remove('open'); PJ.editId=null; }
+function pjErr(m){ var e=document.getElementById('pj-err'); e.textContent=m; e.style.display='block'; }
+async function pjSave(){
+  var cliTxt=document.getElementById('pj-f-cli').value.trim(), title=document.getElementById('pj-f-title').value.trim();
+  if(!cliTxt) return pjErr('Scegli un cliente dall\'elenco.');
+  var cli=_spClienti.find(function(c){ return c.name.toLowerCase()===cliTxt.toLowerCase(); });
+  if(!cli) return pjErr('«'+cliTxt+'» non è nell\'elenco clienti di SharePoint: sceglilo dal menu che compare mentre scrivi.');
+  if(!title) return pjErr('Scrivi il nome del progetto.');
+  var fase=document.getElementById('pj-f-fase').value, stato=document.getElementById('pj-f-stato').value;
+  var prio=document.getElementById('pj-f-prio').value, ore=parseFloat(String(document.getElementById('pj-f-ore').value).replace(',','.'))||0;
+  var pct=Math.min(100,Math.max(0,parseInt(document.getElementById('pj-f-pct').value)||0));
+  var start=document.getElementById('pj-f-start').value, due=document.getElementById('pj-f-due').value;
+  if(start && due && due<start) return pjErr('La scadenza è prima della data di inizio.');
+  var fields={ Title:title, Description:title, ClientLookupId:cli.id, Category0:fase||null, Progress:stato,
+    Notes:spBuildNotes(document.getElementById('pj-f-note').value.trim(), prio, pct, ore),
+    StartDate: start ? start+'T12:00:00Z' : null, DueDate: due ? due+'T12:00:00Z' : null };
+  var isNew=!PJ.editId;
+  if(isNew) Object.keys(fields).forEach(function(k){ if(fields[k]===null) delete fields[k]; });
+  var b=document.getElementById('pj-btn-save'); b.disabled=true; b.textContent='Salvo…';
   try{
-    const tok = await anGetToken();
-    if(!tok){
-      showToast('Token scaduto - rieffettua il login');
-      console.error('Token mancante');
-      console.groupEnd();
-      return;
-    }
-    const headers = {'Authorization':'Bearer '+tok,'Content-Type':'application/json','Accept':'application/json'};
-
-    // Assicura siteId (replica saveProjForm)
-    if(!_spSiteId){
-      const sR = await fetch(GRAPH_BASE + '/sites/' + SP_SITE_HOSTNAME + ':' + SP_SITE_PATH, {headers:{'Authorization':'Bearer '+tok,'Accept':'application/json'}});
-      if(!sR.ok) throw new Error('Site fetch HTTP '+sR.status);
-      _spSiteId = (await sR.json()).id;
-    }
-
-    let url, method, body;
-    if(SP_STATE.editId){
-      url = GRAPH_BASE+'/sites/'+_spSiteId+'/lists/'+SP_LIST_ID+'/items/'+SP_STATE.editId+'/fields';
-      method = 'PATCH';
-      body = JSON.stringify(fields);
-    } else {
-      url = GRAPH_BASE+'/sites/'+_spSiteId+'/lists/'+SP_LIST_ID+'/items';
-      method = 'POST';
-      body = JSON.stringify({fields:fields});
-    }
-
-    console.log('Richiesta SP:', {method, url, body: JSON.parse(body)});
-
-    const r = await fetch(url, {method, headers, body});
-    const respText = await r.text();
-    let respJson = null;
-    try { respJson = JSON.parse(respText); } catch(e){}
-
-    console.log('Risposta SP:', {status: r.status, ok: r.ok, body: respJson || respText});
-
-    if(!r.ok){
-      const msg = (respJson?.error?.message) || ('HTTP '+r.status+' - '+respText.substring(0,200));
-      console.error('❌ Errore salvataggio:', msg);
-      showToast('Errore: '+msg);
-      console.groupEnd();
-      return;
-    }
-
-    console.log('✓ Salvataggio completato');
-    console.groupEnd();
-    showToast(SP_STATE.editId ? 'Progetto aggiornato' : 'Progetto creato');
-    spClosePanel();
-    await spLoadProgetti();
-  }catch(e){
-    console.error('❌ Eccezione spSave:',e);
-    console.groupEnd();
-    showToast('Errore: '+e.message);
-  }
+    var h=await pjHeaders(true); await pjSite(h);
+    var base=GRAPH_BASE+'/sites/'+_spSiteId+'/lists/'+pjListId()+'/items';
+    var r=await fetch(isNew?base:base+'/'+PJ.editId+'/fields',{method:isNew?'POST':'PATCH',headers:h,body:JSON.stringify(isNew?{fields:fields}:fields)});
+    if(!r.ok){ var t=await r.text().catch(function(){return '';}); var m='HTTP '+r.status; try{m=JSON.parse(t).error.message||m;}catch(x){} throw new Error(m); }
+    showToast(isNew?'Progetto creato':'Progetto aggiornato');
+    pjClose(); await loadProgetti();
+  }catch(e){ pjErr('SharePoint non ha salvato: '+e.message); b.disabled=false; b.textContent='Salva'; }
 }
-
-async function spDelete(){
-  if(!SP_STATE.editId) return;
-  if(!confirm('Eliminare definitivamente questo progetto?')) return;
+async function pjDelete(){
+  var p=PJ.list.find(function(x){return x.id===PJ.editId;}); if(!p) return;
+  if(!confirm('Eliminare definitivamente il progetto «'+p.title+'» di '+(p.client||'—')+'?')) return;
   try{
-    const tok = await anGetToken();
-    const headers = {'Authorization':'Bearer '+tok,'Accept':'application/json'};
-    const url = GRAPH_BASE+'/sites/'+_spSiteId+'/lists/'+SP_LIST_ID+'/items/'+SP_STATE.editId;
-    const r = await fetch(url, {method:'DELETE', headers});
-    if(!r.ok){ showToast('Errore: HTTP '+r.status); return; }
-    showToast('Progetto eliminato');
-    spClosePanel();
-    await spLoadProgetti();
-  }catch(e){
-    console.error('spDelete:',e);
-    showToast('Errore: '+e.message);
-  }
+    var h=await pjHeaders(); await pjSite(h);
+    var r=await fetch(GRAPH_BASE+'/sites/'+_spSiteId+'/lists/'+pjListId()+'/items/'+p.id,{method:'DELETE',headers:h});
+    if(!r.ok && r.status!==404) throw new Error('HTTP '+r.status);
+    showToast('Progetto eliminato'); pjClose(); await loadProgetti();
+  }catch(e){ pjErr('Eliminazione non riuscita: '+e.message); }
 }
+
 
 // ════════════════════════════════════════════════════════════════
 // GENERA OFFERTA — v132
@@ -5845,7 +5283,7 @@ async function offNuova(id){
   document.getElementById('off-wiz-meta').textContent = id ? '#'+id : '';
 
   if(id){
-    // Carica da SP_STATE.list (già caricata)
+    // Carica da OFF_STATE.list (già caricata)
     const o = OFF_STATE.list.find(x=>x.id===id);
     if(!o){ showToast('Offerta non trovata'); return; }
     offPopolaForm(o);
@@ -6940,581 +6378,6 @@ async function offElimina(id){
   }catch(e){ showToast('Errore: '+e.message); }
 }
 
-function setFaseFilter(chip) {
-  document.querySelectorAll('.pf-chip').forEach(c => c.classList.remove('active'));
-  chip.classList.add('active');
-  state.progettiFaseFilter = chip.dataset.fase;
-  renderKanban();
-}
-
-function renderKanban() {
-  const q     = (document.getElementById('proj-search')?.value || '').toLowerCase();
-  const fFilt = state.progettiFaseFilter;
-
-  // Filtra
-  let items = state.progetti.filter(p => {
-    if (fFilt && p.fase !== fFilt) return false;
-    if (q && !p.client.toLowerCase().includes(q) &&
-             !p.title.toLowerCase().includes(q) &&
-             !p.note.toLowerCase().includes(q)) return false;
-    return true;
-  });
-
-  document.getElementById('proj-count').textContent = items.length + ' progetti';
-
-  // Svuota colonne
-  FASI.forEach(f => {
-    const el = document.getElementById('kc-cards-' + f);
-    if (el) el.innerHTML = '';
-  });
-
-  // Popola
-  const counts = {};
-  FASI.forEach(f => counts[f] = 0);
-
-  items.forEach(p => {
-    const fase = FASI.includes(p.fase) ? p.fase : 'Preventivo';
-    counts[fase] = (counts[fase] || 0) + 1;
-    const col = document.getElementById('kc-cards-' + fase);
-    if (!col) return;
-
-    const progCls = PROG_CLASS[p.progresso] || 'pc-noniniziato';
-    const dateStr = p.startDate ? fmtDate(p.startDate) : '';
-    const dueFmt  = p.dueDate   ? fmtDate(p.dueDate)   : '';
-    const noteEl  = p.note ? `<div class="pc-note" title="${escHtml(p.note)}">${escHtml(p.note)}</div>` : '';
-
-    col.insertAdjacentHTML('beforeend', `
-      <div class="proj-card" onclick="openProjModal(${p.id})">
-        <div class="pc-client">${escHtml(p.client)}</div>
-        <div class="pc-title">${escHtml(p.title)}</div>
-        <div class="pc-footer">
-          <span class="pc-badge ${progCls}">${p.progresso}</span>
-          ${dueFmt ? `<span class="pc-date">${dueFmt}</span>` : dateStr ? `<span class="pc-date">${dateStr}</span>` : ''}
-        </div>
-        ${noteEl}
-      </div>`);
-  });
-
-  // Aggiorna contatori colonne
-  FASI.forEach(f => {
-    const el = document.getElementById('kc-' + f.toLowerCase());
-    if (el) el.textContent = counts[f] || 0;
-  });
-}
-
-var _projModalId = null;
-
-function openProjModal(id) {
-  const p = state.progetti.find(x => String(x.id) === String(id));
-  if (!p) return;
-  _projModalId = id;
-
-  document.getElementById('pm-client').textContent   = p.client;
-  document.getElementById('pm-title').textContent    = p.title;
-  document.getElementById('pm-fase').textContent     = p.fase;
-  document.getElementById('pm-progresso').innerHTML  = `<span class="pc-badge ${PROG_CLASS[p.progresso]||'pc-noniniziato'}">${p.progresso}</span>`;
-  document.getElementById('pm-startdate').textContent= p.startDate ? fmtDate(p.startDate) : '-';
-  document.getElementById('pm-duedate').textContent  = p.dueDate   ? fmtDate(p.dueDate)   : '-';
-
-  const notesBlock = document.getElementById('pm-notes-block');
-  if (p.note) {
-    document.getElementById('pm-notes').textContent = p.note;
-    notesBlock.style.display = '';
-  } else {
-    notesBlock.style.display = 'none';
-  }
-
-  // Link SharePoint diretto all'item
-  document.getElementById('pm-sp-link').href =
-    `${SP_BASE}/Lists/Progetti/DispForm.aspx?ID=${p.id}`;
-
-  document.getElementById('projModal').classList.remove('hidden');
-}
-
-function closeProjModal(e) {
-  if (e.target === document.getElementById('projModal'))
-    document.getElementById('projModal').classList.add('hidden');
-}
-function closeProjForm(e) {
-  if (e.target === document.getElementById('projFormOverlay'))
-    document.getElementById('projFormOverlay').classList.add('hidden');
-}
-
-/* == FORM AGGIUNTA / MODIFICA PROGETTO == */
-var _pfEditId = null; // null = nuovo, altrimenti id item da modificare
-
-function openProjForm(proj) {
-  _pfEditId = proj ? proj.id : null;
-  document.getElementById('pf-modal-subtitle').textContent = proj ? 'Modifica progetto' : 'Nuovo progetto';
-  document.getElementById('pf-modal-title').textContent    = proj ? proj.title : 'Compila i campi';
-  document.getElementById('pf-client').value    = proj ? (proj.client === '(nessun cliente)' ? '' : proj.client) : '';
-  document.getElementById('pf-title').value     = proj ? proj.title : '';
-  document.getElementById('pf-fase').value      = proj ? proj.fase : 'Preventivo';
-  document.getElementById('pf-progresso').value = proj ? proj.progresso : 'Non iniziato';
-  document.getElementById('pf-start').value     = proj ? (proj.startDate || '') : '';
-  document.getElementById('pf-due').value       = proj ? (proj.dueDate || '') : '';
-  document.getElementById('pf-note').value      = proj ? proj.note : '';
-  document.getElementById('pf-error').style.display = 'none';
-  document.getElementById('pf-save-btn').disabled = false;
-  document.getElementById('pf-save-btn').textContent = 'Salva su SharePoint';
-  document.getElementById('projFormOverlay').classList.remove('hidden');
-}
-
-async function saveProjForm() {
-  var client = document.getElementById('pf-client').value.trim();
-  var title  = document.getElementById('pf-title').value.trim();
-  if(!client || !title) {
-    document.getElementById('pf-error').textContent = 'Cliente e progetto sono obbligatori.';
-    document.getElementById('pf-error').style.display = '';
-    return;
-  }
-  var fase      = document.getElementById('pf-fase').value;
-  var progresso = document.getElementById('pf-progresso').value;
-  var start     = document.getElementById('pf-start').value;
-  var due       = document.getElementById('pf-due').value;
-  var note      = document.getElementById('pf-note').value.trim();
-
-  var btn = document.getElementById('pf-save-btn');
-  btn.disabled = true;
-  btn.textContent = 'Salvo...';
-
-  var tok = await anGetToken();
-  if(!tok) {
-    document.getElementById('pf-error').textContent = 'Token scaduto - rieffettua il login.';
-    document.getElementById('pf-error').style.display = '';
-    btn.disabled = false; btn.textContent = 'Salva su SharePoint';
-    return;
-  }
-
-  var body = {
-    Title:      client,
-    Description: title,
-    Category0:  fase,
-    Progress:   progresso,
-    Notes:      note,
-  };
-  if(start) body.StartDate = start + 'T00:00:00Z';
-  if(due)   body.DueDate   = due   + 'T00:00:00Z';
-
-  var siteId = _spSiteId;
-  if(!siteId) {
-    // Recupera siteId se non in cache
-    var sr = await fetch(GRAPH_BASE + '/sites/' + SP_SITE_HOSTNAME + ':' + SP_SITE_PATH, {
-      headers: {'Authorization':'Bearer '+tok,'Accept':'application/json'}
-    });
-    if(!sr.ok) { showErr('Errore recupero siteId: '+sr.status); return; }
-    _spSiteId = (await sr.json()).id;
-    siteId = _spSiteId;
-  }
-
-  var url, method;
-  if(_pfEditId) {
-    // PATCH - modifica
-    url    = GRAPH_BASE + '/sites/' + siteId + '/lists/' + SP_LIST_ID + '/items/' + _pfEditId + '/fields';
-    method = 'PATCH';
-  } else {
-    // POST - nuovo item
-    url    = GRAPH_BASE + '/sites/' + siteId + '/lists/' + SP_LIST_ID + '/items';
-    method = 'POST';
-    body   = { fields: body };
-  }
-
-  try {
-    var resp = await fetch(url, {
-      method: method,
-      headers: {'Authorization':'Bearer '+tok,'Content-Type':'application/json','Accept':'application/json'},
-      body: JSON.stringify(body)
-    });
-    if(!resp.ok) {
-      var errJson = await resp.json().catch(()=>({}));
-      var msg = (errJson.error && errJson.error.message) || ('HTTP '+resp.status);
-      showFormErr('Errore SharePoint: '+msg);
-      btn.disabled=false; btn.textContent='Salva su SharePoint';
-      return;
-    }
-    document.getElementById('projFormOverlay').classList.add('hidden');
-    showToast(_pfEditId ? 'Progetto aggiornato ✓' : 'Progetto aggiunto ✓');
-    // Ricarica i dati
-    await loadProgetti();
-  } catch(e) {
-    showFormErr('Errore di rete: '+e.message);
-    btn.disabled=false; btn.textContent='Salva su SharePoint';
-  }
-}
-
-function showFormErr(msg) {
-  var el = document.getElementById('pf-error');
-  el.textContent = msg;
-  el.style.display = '';
-}
-
-function editCurrentProj() {
-  var p = state.progetti.find(x => String(x.id) === String(_projModalId));
-  if(!p) return;
-  document.getElementById('projModal').classList.add('hidden');
-  openProjForm(p);
-}
-
-/* -- Autocomplete clienti -- */
-function pfShowDropdown() {
-  pfFilterClienti();
-  document.getElementById('pf-client-dropdown').style.display = '';
-}
-function pfHideDropdown() {
-  document.getElementById('pf-client-dropdown').style.display = 'none';
-}
-function pfFilterClienti() {
-  var q = document.getElementById('pf-client-search').value.toLowerCase().trim();
-  var lista = _spClienti.filter(c => !q || c.name.toLowerCase().includes(q));
-  var dd = document.getElementById('pf-client-dropdown');
-  if(!lista.length) {
-    dd.innerHTML = '<div style="padding:8px 12px;font-size:11px;color:var(--text3)">Nessun cliente trovato</div>';
-    dd.style.display = '';
-    return;
-  }
-  dd.innerHTML = lista.map(c =>
-    '<div onclick="pfSelectCliente(' + c.id + ',\'' + c.name.replace(/'/g,"\\'") + '\')" ' +
-    'style="padding:8px 12px;font-size:12px;cursor:pointer;transition:background .1s;border-bottom:1px solid var(--border)" ' +
-    'onmouseenter="this.style.background=\'var(--bg4)\'" onmouseleave="this.style.background=\'\'">' +
-    escHtml(c.name) + '</div>'
-  ).join('');
-  dd.style.display = '';
-}
-function pfSelectCliente(id, name) {
-  document.getElementById('pf-client-search').value = name;
-  document.getElementById('pf-client-id').value = id;
-  document.getElementById('pf-client-dropdown').style.display = 'none';
-  document.getElementById('pf-client-search').style.borderColor = '';
-}
-
-function openProjForm(proj) {
-  _pfEditId = proj ? proj.id : null;
-  document.getElementById('pf-modal-subtitle').textContent = proj ? 'Modifica progetto' : 'Nuovo progetto';
-  document.getElementById('pf-modal-title').textContent    = proj ? proj.title : 'Compila i campi';
-  // Cliente
-  var clientName = proj ? (proj.client === '(nessun cliente)' ? '' : proj.client) : '';
-  var clientId   = proj ? (proj.clientId || '') : '';
-  document.getElementById('pf-client-search').value = clientName;
-  document.getElementById('pf-client-id').value     = clientId;
-  // Altri campi
-  document.getElementById('pf-title').value     = proj ? proj.title : '';
-  document.getElementById('pf-fase').value      = proj ? proj.fase  : 'Preventivo';
-  document.getElementById('pf-progresso').value = proj ? proj.progresso : 'Non iniziato';
-  document.getElementById('pf-start').value     = proj ? (proj.startDate || '') : '';
-  document.getElementById('pf-due').value       = proj ? (proj.dueDate   || '') : '';
-  document.getElementById('pf-note').value      = proj ? proj.note : '';
-  document.getElementById('pf-error').style.display = 'none';
-  var btn = document.getElementById('pf-save-btn');
-  btn.disabled = false;
-  btn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><path d="M13 2L6 9l-3-3"/></svg> Salva su SharePoint';
-  document.getElementById('projFormOverlay').classList.remove('hidden');
-}
-
-async function saveProjForm() {
-  var clientName = document.getElementById('pf-client-search').value.trim();
-  var clientId   = document.getElementById('pf-client-id').value;
-  var title      = document.getElementById('pf-title').value.trim();
-
-  // Validazione
-  if(!clientName) {
-    document.getElementById('pf-client-search').style.borderColor = '#e74c3c';
-    document.getElementById('pf-error').textContent = 'Seleziona un cliente dall\'elenco.';
-    document.getElementById('pf-error').style.display = '';
-    return;
-  }
-  if(!clientId) {
-    // Prova a trovare il cliente per nome se non selezionato dal dropdown
-    var found = _spClienti.find(c => c.name.toLowerCase() === clientName.toLowerCase());
-    if(found) { clientId = found.id; }
-    else {
-      document.getElementById('pf-client-search').style.borderColor = '#e74c3c';
-      document.getElementById('pf-error').textContent = 'Cliente non trovato nell\'elenco SharePoint. Selezionalo dal menu a discesa.';
-      document.getElementById('pf-error').style.display = '';
-      return;
-    }
-  }
-  if(!title) {
-    document.getElementById('pf-title').style.borderColor = '#e74c3c';
-    document.getElementById('pf-error').textContent = 'La descrizione del progetto è obbligatoria.';
-    document.getElementById('pf-error').style.display = '';
-    return;
-  }
-
-  var fase      = document.getElementById('pf-fase').value;
-  var progresso = document.getElementById('pf-progresso').value;
-  var start     = document.getElementById('pf-start').value;
-  var due       = document.getElementById('pf-due').value;
-  var note      = document.getElementById('pf-note').value.trim();
-
-  var btn = document.getElementById('pf-save-btn');
-  btn.disabled = true;
-  btn.textContent = 'Salvo...';
-
-  var tok = await anGetToken();
-  if(!tok) {
-    showFormErr('Token scaduto - rieffettua il login.');
-    btn.disabled = false;
-    btn.textContent = 'Salva su SharePoint';
-    return;
-  }
-
-  // Corpo fields - usa ClientLookupId per il campo lookup
-  var fields = {
-    ClientLookupId: parseInt(clientId),
-    Description:    title,
-    Category0:      fase,
-    Progress:       progresso,
-    Notes:          note,
-  };
-  if(start) fields.StartDate = start + 'T00:00:00Z';
-  if(due)   fields.DueDate   = due   + 'T00:00:00Z';
-
-  // Assicura siteId
-  if(!_spSiteId) {
-    var sr = await fetch(GRAPH_BASE + '/sites/' + SP_SITE_HOSTNAME + ':' + SP_SITE_PATH, {
-      headers: {'Authorization':'Bearer '+tok,'Accept':'application/json'}
-    });
-    if(!sr.ok) { showFormErr('Errore recupero siteId: '+sr.status); btn.disabled=false; btn.textContent='Salva su SharePoint'; return; }
-    _spSiteId = (await sr.json()).id;
-  }
-
-  try {
-    var url, method, body;
-    if(_pfEditId) {
-      // PATCH - modifica item esistente
-      url    = GRAPH_BASE + '/sites/' + _spSiteId + '/lists/' + SP_LIST_ID + '/items/' + _pfEditId + '/fields';
-      method = 'PATCH';
-      body   = JSON.stringify(fields);
-    } else {
-      // POST - nuovo item
-      url    = GRAPH_BASE + '/sites/' + _spSiteId + '/lists/' + SP_LIST_ID + '/items';
-      method = 'POST';
-      body   = JSON.stringify({fields: fields});
-    }
-
-    var resp = await fetch(url, {
-      method: method,
-      headers: {'Authorization':'Bearer '+tok,'Content-Type':'application/json','Accept':'application/json'},
-      body: body
-    });
-
-    if(!resp.ok) {
-      var errJson = await resp.json().catch(()=>({}));
-      var msg = (errJson.error && errJson.error.message) || ('HTTP '+resp.status);
-      showFormErr('Errore SharePoint: '+msg);
-      btn.disabled=false;
-      btn.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" width="12" height="12"><path d="M13 2L6 9l-3-3"/></svg> Salva su SharePoint';
-      return;
-    }
-
-    document.getElementById('projFormOverlay').classList.add('hidden');
-    showToast(_pfEditId ? '✓ Progetto aggiornato' : '✓ Progetto aggiunto');
-    _spClienti = []; // reset cache clienti per ricalcolo
-    await loadProgetti();
-
-  } catch(e) {
-    showFormErr('Errore di rete: '+e.message);
-    btn.disabled=false;
-    btn.textContent='Salva su SharePoint';
-  }
-}
-
-/* ======================================
-   MULTI-VISTA PROGETTI
-====================================== */
-var _projCurrentView = 'kanban';
-var _projSortKey = 'client';
-var _projSortAsc = true;
-var _projSelCliente = null;
-var _projCharts = {};
-
-function setProjView(v) {
-  _projCurrentView = v;
-  document.querySelectorAll('.proj-vtab').forEach(b => b.classList.toggle('active', b.dataset.view === v));
-  savePrefs();
-  renderProjView();
-}
-
-function renderProjView() {
-  // Nascondi tutte le viste
-  document.getElementById('proj-kanban').style.display = 'none';
-  var cv = document.getElementById('proj-cliente-view');
-  cv.style.display = 'none'; cv.style.cssText = 'display:none';
-  document.getElementById('proj-grafici-view').style.display = 'none';
-  document.getElementById('proj-lista-view').style.display = 'none';
-
-  var q = (document.getElementById('proj-search')?.value || '').toLowerCase();
-  var fFilt = state.progettiFaseFilter;
-  var items = state.progetti.filter(p => {
-    if(fFilt && p.fase !== fFilt) return false;
-    if(q && !p.client.toLowerCase().includes(q) && !p.title.toLowerCase().includes(q)) return false;
-    return true;
-  });
-  document.getElementById('proj-count').textContent = items.length + ' progetti';
-
-  if(_projCurrentView === 'kanban') {
-    document.getElementById('proj-kanban').style.display = '';
-    renderKanban();
-  } else if(_projCurrentView === 'cliente') {
-    cv.style.display = ''; cv.style.cssText = 'display:flex;flex:1;min-height:0;overflow:hidden';
-    renderProjCliente(items);
-  } else if(_projCurrentView === 'grafici') {
-    document.getElementById('proj-grafici-view').style.display = '';
-    renderProjGrafici(items);
-  } else if(_projCurrentView === 'lista') {
-    document.getElementById('proj-lista-view').style.display = '';
-    renderProjLista(items);
-  }
-}
-
-// -- VISTA PER CLIENTE --
-function renderProjCliente(items) {
-  var byClient = {};
-  items.forEach(p => {
-    if(!byClient[p.client]) byClient[p.client] = [];
-    byClient[p.client].push(p);
-  });
-  var clients = Object.keys(byClient).sort((a,b)=>byClient[b].length-byClient[a].length);
-  document.getElementById('cli-count').textContent = clients.length + ' clienti';
-
-  document.getElementById('cli-list').innerHTML = clients.map(c => {
-    var ps = byClient[c];
-    var fasi = [...new Set(ps.map(p=>p.fase))];
-    var dotsHtml = fasi.map(f => '<span style="width:6px;height:6px;border-radius:50%;background:' + (FASE_COLORS[f]||'#888') + ';display:inline-block"></span>').join('');
-    return '<div class="row-item ' + (_projSelCliente===c?'active':'') + '" onclick="selCliProj(\'' + escHtml(c) + '\')">' +
-      '<div class="row-avatar">' + initials(c) + '</div>' +
-      '<div class="row-info"><div class="row-name">' + escHtml(c) + '</div>' +
-      '<div class="row-meta">' + ps.length + ' progett' + (ps.length===1?'o':'i') + '</div></div>' +
-      '<div style="display:flex;gap:3px;align-items:center">' + dotsHtml + '</div>' +
-    '</div>';
-  }).join('');
-
-  if(_projSelCliente && byClient[_projSelCliente]) showCliDetail(byClient[_projSelCliente], _projSelCliente);
-}
-
-function selCliProj(name) {
-  _projSelCliente = name;
-  document.querySelectorAll('#cli-list .row-item').forEach(el => el.classList.remove('active'));
-  event.currentTarget.classList.add('active');
-  var items = state.progetti.filter(p=>p.client===name);
-  showCliDetail(items, name);
-}
-
-function showCliDetail(items, name) {
-  document.getElementById('cli-detail-empty').style.display = 'none';
-  var det = document.getElementById('cli-detail');
-  det.style.display = 'flex';
-  // Header stats
-  var totFasi = {};
-  items.forEach(p => totFasi[p.fase]=(totFasi[p.fase]||0)+1);
-  var statsHtml = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">' +
-    '<div style="font-size:15px;font-weight:700;color:var(--text);flex:1">' + escHtml(name) + '</div>' +
-    '<span class="tag-count">' + items.length + ' progetti</span></div>' +
-    '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px">' +
-    Object.entries(totFasi).map(([f,n]) =>
-      '<span style="background:' + (FASE_COLORS[f]||'#888') + '22;color:' + (FASE_COLORS[f]||'#888') + ';border:1px solid ' + (FASE_COLORS[f]||'#888') + '44;border-radius:20px;font-size:10px;font-weight:600;padding:2px 9px">' + f + ' ' + n + '</span>'
-    ).join('') + '</div>';
-  // Cards
-  var cardsHtml = items.map(p => {
-    var progCls = PROG_CLASS[p.progresso] || 'pc-noniniziato';
-    var due = p.dueDate ? fmtDate(p.dueDate) : '';
-    return '<div class="proj-card" onclick="openProjModal(\'' + p.id + '\')" style="margin-bottom:7px">' +
-      '<div class="pc-title" style="font-size:12px;margin-bottom:5px">' + escHtml(p.title) + '</div>' +
-      '<div class="pc-footer">' +
-      '<span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:20px;background:' + (FASE_COLORS[p.fase]||'#888') + '22;color:' + (FASE_COLORS[p.fase]||'#888') + '">' + p.fase + '</span>' +
-      '<span class="pc-badge ' + progCls + '">' + p.progresso + '</span>' +
-      (due ? '<span class="pc-date">' + due + '</span>' : '') +
-      '</div>' +
-      (p.note ? '<div class="pc-note" style="margin-top:5px">' + escHtml(p.note) + '</div>' : '') +
-    '</div>';
-  }).join('');
-  det.innerHTML = statsHtml + cardsHtml;
-}
-
-// -- VISTA GRAFICI --
-function renderProjGrafici(items) {
-  // 1. Bar chart: top 12 clienti per numero progetti
-  var byClient = {};
-  items.forEach(p => byClient[p.client]=(byClient[p.client]||0)+1);
-  var topCli = Object.entries(byClient).sort((a,b)=>b[1]-a[1]).slice(0,12);
-
-  // 2. Doughnut: per fase
-  var byFase = {};
-  items.forEach(p => byFase[p.fase]=(byFase[p.fase]||0)+1);
-
-  // 3. Doughnut: per progresso
-  var byProg = {};
-  items.forEach(p => byProg[p.progresso]=(byProg[p.progresso]||0)+1);
-
-  // 4. Stacked bar: top 8 clienti x fase
-  var top8cli = Object.keys(byClient).sort((a,b)=>byClient[b]-byClient[a]).slice(0,8);
-  var stackedData = FASI.map(f => ({
-    label: f,
-    backgroundColor: (FASE_COLORS[f]||'#888') + 'cc',
-    data: top8cli.map(c => items.filter(p=>p.client===c&&p.fase===f).length)
-  }));
-
-  if(_projCharts.cli) _projCharts.cli.destroy();
-  if(_projCharts.fasi) _projCharts.fasi.destroy();
-  if(_projCharts.prog) _projCharts.prog.destroy();
-  if(_projCharts.stack) _projCharts.stack.destroy();
-
-  var opts = {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
-    scales:{x:{ticks:{color:'#b8a898',font:{size:10},maxRotation:35},grid:{color:'rgba(255,255,255,.04)'}},
-            y:{ticks:{color:'#b8a898',font:{size:10},stepSize:1},grid:{color:'rgba(255,255,255,.04)'},beginAtZero:true}}};
-  var dOpts = {responsive:true,maintainAspectRatio:false,cutout:'60%',
-    plugins:{legend:{position:'bottom',labels:{color:'#b8a898',font:{size:10},padding:8,boxWidth:9,boxHeight:9}}}};
-
-  _projCharts.cli = new Chart(document.getElementById('chartProjClienti').getContext('2d'),{
-    type:'bar',
-    data:{labels:topCli.map(e=>e[0]),datasets:[{data:topCli.map(e=>e[1]),backgroundColor:'rgba(192,57,43,.75)',borderColor:'#c0392b',borderWidth:1,borderRadius:4}]},
-    options: opts
-  });
-  _projCharts.fasi = new Chart(document.getElementById('chartProjFasi').getContext('2d'),{
-    type:'doughnut',
-    data:{labels:Object.keys(byFase),datasets:[{data:Object.values(byFase),backgroundColor:Object.keys(byFase).map(f=>FASE_COLORS[f]||'#888'),borderColor:'#0d0d0d',borderWidth:3}]},
-    options: dOpts
-  });
-  _projCharts.prog = new Chart(document.getElementById('chartProjProgresso').getContext('2d'),{
-    type:'doughnut',
-    data:{labels:Object.keys(byProg),datasets:[{data:Object.values(byProg),backgroundColor:['rgba(62,207,142,.8)','rgba(245,166,35,.8)','rgba(148,152,168,.5)','rgba(240,92,92,.8)'],borderColor:'#0d0d0d',borderWidth:3}]},
-    options: dOpts
-  });
-  _projCharts.stack = new Chart(document.getElementById('chartProjStacked').getContext('2d'),{
-    type:'bar',
-    data:{labels:top8cli,datasets:stackedData},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#b8a898',font:{size:9},padding:6,boxWidth:9,boxHeight:9}}},
-      scales:{x:{stacked:true,ticks:{color:'#b8a898',font:{size:9},maxRotation:35},grid:{color:'rgba(255,255,255,.04)'}},
-              y:{stacked:true,ticks:{color:'#b8a898',font:{size:9},stepSize:1},grid:{color:'rgba(255,255,255,.04)'},beginAtZero:true}}}
-  });
-}
-
-// -- VISTA LISTA --
-function renderProjLista(items) {
-  var sorted = [...items].sort((a,b) => {
-    var va = a[_projSortKey]||'', vb = b[_projSortKey]||'';
-    return _projSortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
-  });
-  document.getElementById('proj-table-body').innerHTML = sorted.map(p => {
-    var progCls = PROG_CLASS[p.progresso]||'pc-noniniziato';
-    var faseColor = FASE_COLORS[p.fase]||'#888';
-    return '<tr onclick="openProjModal(\'' + p.id + '\')">' +
-      '<td style="font-weight:500">' + escHtml(p.client) + '</td>' +
-      '<td style="color:var(--text2)">' + escHtml(p.title) + '</td>' +
-      '<td><span style="background:' + faseColor + '22;color:' + faseColor + ';border:1px solid ' + faseColor + '44;border-radius:20px;font-size:9px;font-weight:700;padding:2px 8px">' + p.fase + '</span></td>' +
-      '<td><span class="pc-badge ' + progCls + '">' + p.progresso + '</span></td>' +
-      '<td style="color:var(--text3);font-family:var(--mono);font-size:11px">' + (p.dueDate?fmtDate(p.dueDate):'-') + '</td>' +
-    '</tr>';
-  }).join('');
-}
-
-function sortTable(key) {
-  if(_projSortKey===key) _projSortAsc=!_projSortAsc;
-  else { _projSortKey=key; _projSortAsc=true; }
-  savePrefs();
-  renderProjView();
-}
-
 function fmtDate(iso) {
   if (!iso) return '';
   const [y,m,d] = iso.split('-');
@@ -7591,7 +6454,7 @@ function loadPrefs() {
       sortSel.value = val;
     }
     // Progetti
-    if(p.projView)    _projCurrentView = p.projView;
+    if(p.projView){ _projCurrentView = p.projView==='cliente'?'clienti':p.projView; if(['kanban','lista','clienti','grafici'].indexOf(_projCurrentView)<0) _projCurrentView='kanban'; if(typeof PJ!=='undefined') PJ.view=_projCurrentView; }
     if(p.projSortKey) _projSortKey = p.projSortKey;
     if(p.projSortAsc !== undefined) _projSortAsc = p.projSortAsc;
     // Admin
@@ -11833,7 +10696,7 @@ function tktDiagnosiHtml(t){
   var hasDiag=!!(t.RiepilogoInterno||t.TestoRapportino);
   var head='<div class="tkt-sec-row"><div class="tkt-sec-l">Diagnosi'+(ore?' · '+ore:'')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap">'+
     (hasDiag?'<a class="btn btn-sm" href="'+TKT_CHAT_URL+encodeURIComponent(t.Title||'')+'.md" target="_blank" rel="noopener">Storico chat</a>':'')+
-    '<button class="btn btn-sm" onclick="tktApriDiagnosi(\''+id+'\')" title="Copia il numero ticket e apre la diagnosi con Claude">'+(hasDiag?'Riapri diagnosi':'Diagnosi con Claude')+'</button>'+
+    '<button class="btn btn-sm" onclick="tktApriDiagnosi(\''+id+'\')" title="Copia i dati del ticket e apre la diagnosi con Claude: lì premi Nuova diagnosi e Ctrl+V">'+(hasDiag?'Riapri diagnosi':'Diagnosi con Claude')+'</button>'+
   '</div></div>';
   if(!hasDiag) return head+'<div class="tkt-box" style="color:var(--text3)">Nessuna diagnosi inviata per questo ticket.</div>';
   return head+
@@ -11847,10 +10710,15 @@ function tktCopiaRapportino(id){
   var t=tktFind(id); if(!t||!t.TestoRapportino) return;
   navigator.clipboard.writeText(t.TestoRapportino).then(function(){showToast('Testo rapportino copiato');},function(){showToast('Copia non riuscita','err');});
 }
+// Copia i dati del ticket in un formato che la pagina Diagnosi riconosce (Ctrl+V in "Nuova diagnosi" compila tutti i campi)
 function tktApriDiagnosi(id){
   var t=tktFind(id); if(!t) return;
   var go=function(){ window.open(TKT_DIAG_URL,'_blank'); };
-  navigator.clipboard.writeText(t.Title||'').then(function(){showToast('Numero '+t.Title+' copiato: incollalo in “Nuova diagnosi”');go();},go);
+  var dati={numero:t.Title||'', cliente:t.Cliente||'', oggetto:t.Oggetto||'', descrizione:t.Descrizione||'', note:t.NoteInterne||'',
+    priorita:t.Priorita||'', canale:t.Canale||'', apertura:t.DataApertura||''};
+  navigator.clipboard.writeText('ANYMA-TKT '+JSON.stringify(dati)).then(function(){
+    showToast('Dati di '+(t.Title||'ticket')+' copiati: in Diagnosi premi “Nuova diagnosi” e poi Ctrl+V');go();
+  },function(){ showToast('Copia non riuscita: inserisci il numero a mano','err'); go(); });
 }
 
 var RAPPORTINI_URL='https://serviceanyma.github.io/anyma-rapportini/';
