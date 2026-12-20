@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANYMA-NET</title>
-<script>const APP_VERSION = 'v200';</script>
+<script>const APP_VERSION = 'v201';</script>
 <!-- ANYMA Design System: colori, misure e componenti condivisi con Rapportini -->
 <link href="https://serviceanyma.github.io/anyma-ds/anyma-ds.css" rel="stylesheet">
 <style>
@@ -1277,6 +1277,13 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
       .pj-pct>div{flex:1;height:4px;border-radius:4px;background:var(--bg5);overflow:hidden}
       .pj-pct>div>span{display:block;height:100%;background:var(--green)}
       .pj-pct em{font-style:normal;font-family:var(--cond);font-size:11px;font-weight:700;color:var(--text2)}
+      .pj-kvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:6px 8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+      .pj-kv{display:flex;flex-direction:column;gap:1px;min-width:0}
+      .pj-kv span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text3)}
+      .pj-kv b{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .pj-badge-prio.alta{--c:var(--red)} .pj-badge-prio.media{--c:var(--amber)} .pj-badge-prio.bassa{--c:var(--text3)}
+      .pj-card-note{margin-top:8px;font-size:11.5px;line-height:1.45;color:var(--text3);white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+      .pj-cli-det .pj-card-note{-webkit-line-clamp:6}
       .pj-colempty{font-size:11px;color:var(--text3);text-align:center;padding:16px 0}
       /* lista */
       .pj-tblwrap{flex:1;min-height:0;overflow:auto;border:1px solid var(--border);border-radius:var(--radius-md,10px);background:var(--bg2)}
@@ -4171,17 +4178,23 @@ function pjRender(){
   else if(PJ.view==='clienti') pjRenderClienti(body,list);
   else pjRenderGrafici(body,list);
 }
+function pjShort(d){ var x=String(d).split('-'); return x.length===3? x[2]+'/'+x[1]+'/'+x[0].slice(2) : d; }
 function pjCardHtml(p, show){
-  var due=pjDueCls(p), meta='';
-  if(show==='fase' && p.fase) meta+='<span class="pj-badge" style="--c:'+pjFaseColor(p.fase)+'">'+escHtml(p.fase)+'</span>';
-  if(show==='stato') meta+='<span class="pj-badge" style="--c:'+pjStatoColor(p.stato)+'">'+escHtml(p.stato)+'</span>';
-  if(p.dueDate) meta+='<span class="pj-due '+due+'">'+(due==='late'?'Scaduto ':'')+'📅 '+fmtDate(p.dueDate)+'</span>';
-  if(p.ore) meta+='<span>⏱ '+pjFmtH(p.ore)+'</span>';
+  // show: 'fase' / 'stato' = colonna Kanban già raggruppata per l'altro campo; 'both' = mostra entrambi
+  var due=pjDueCls(p), badges='', rows='';
+  if(show!=='stato' && p.fase) badges+='<span class="pj-badge" style="--c:'+pjFaseColor(p.fase)+'">'+escHtml(p.fase)+'</span>';
+  if(show!=='fase') badges+='<span class="pj-badge" style="--c:'+pjStatoColor(p.stato)+'">'+escHtml(p.stato||'—')+'</span>';
+  if(p.prio) badges+='<span class="pj-badge pj-badge-prio '+p.prio+'">Priorità '+p.prio+'</span>';
+  rows+='<div class="pj-kv"><span>Inizio</span><b>'+(p.startDate?pjShort(p.startDate):'—')+'</b></div>';
+  rows+='<div class="pj-kv"><span>Scadenza</span><b class="pj-due '+due+'">'+(p.dueDate?(due==='late'?'⚠ ':'')+pjShort(p.dueDate):'—')+'</b></div>';
+  rows+='<div class="pj-kv"><span>Ore</span><b>'+(p.ore?pjFmtH(p.ore):'—')+'</b></div>';
   return '<div class="pj-card'+(pjIsDone(p)?' done':'')+'" draggable="true" data-id="'+p.id+'" onclick="pjOpen(\''+p.id+'\')" ondragstart="pjDragStart(event,\''+p.id+'\')" ondragend="pjDragEnd(event)">'
-    +'<div class="pj-card-cli">'+escHtml(p.client||'— senza cliente —')+(p.prio?'<span class="pj-prio '+p.prio+'" title="Priorità '+p.prio+'"></span>':'')+'</div>'
+    +'<div class="pj-card-cli">'+escHtml(p.client||'— senza cliente —')+'</div>'
     +'<div class="pj-card-t">'+escHtml(p.title)+'</div>'
-    +(meta?'<div class="pj-card-m">'+meta+'</div>':'')
-    +(p.pct?'<div class="pj-pct"><div><span style="width:'+p.pct+'%"></span></div><em>'+p.pct+'%</em></div>':'')+'</div>';
+    +'<div class="pj-card-m">'+badges+'</div>'
+    +'<div class="pj-kvs">'+rows+'</div>'
+    +'<div class="pj-pct"><div><span style="width:'+(p.pct||0)+'%"></span></div><em>'+(p.pct||0)+'%</em></div>'
+    +(p.note?'<div class="pj-card-note">'+escHtml(p.note)+'</div>':'')+'</div>';
 }
 function pjRenderKanban(body,list){
   var cols, key, show;
