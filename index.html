@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ANYMA-NET</title>
-<script>const APP_VERSION = 'v201';</script>
+<script>const APP_VERSION = 'v203';</script>
 <!-- ANYMA Design System: colori, misure e componenti condivisi con Rapportini -->
 <link href="https://serviceanyma.github.io/anyma-ds/anyma-ds.css" rel="stylesheet">
 <style>
@@ -1284,6 +1284,12 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
       .pj-badge-prio.alta{--c:var(--red)} .pj-badge-prio.media{--c:var(--amber)} .pj-badge-prio.bassa{--c:var(--text3)}
       .pj-card-note{margin-top:8px;font-size:11.5px;line-height:1.45;color:var(--text3);white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
       .pj-cli-det .pj-card-note{-webkit-line-clamp:6}
+      .pj-colwrap{position:relative;margin-left:auto}
+      .pj-colpop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:220px;max-height:60vh;overflow:auto;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-md,10px);padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+      .pj-colrow{display:flex;align-items:center;gap:8px;padding:5px 2px;font-size:12.5px;color:var(--text);cursor:pointer;white-space:nowrap}
+      .pj-colrow b{margin-left:auto;font-family:var(--cond);color:var(--text3)}
+      .pj-colrow.lock{opacity:.5;cursor:default}
+      .pj-colrow input{accent-color:var(--accent)}
       .pj-colempty{font-size:11px;color:var(--text3);text-align:center;padding:16px 0}
       /* lista */
       .pj-tblwrap{flex:1;min-height:0;overflow:auto;border:1px solid var(--border);border-radius:var(--radius-md,10px);background:var(--bg2)}
@@ -1820,8 +1826,8 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
         <input type="text" id="pj-f-cli" list="pj-cli-list" placeholder="Scrivi per cercare…" autocomplete="off"><datalist id="pj-cli-list"></datalist></div>
       <div class="sp-fld"><label>Progetto / descrizione *</label><input type="text" id="pj-f-title" placeholder="Es: Revamping astucciatrice CIEMME"></div>
       <div class="sp-fld-row">
-        <div class="sp-fld"><label>Fase</label><select id="pj-f-fase"></select></div>
-        <div class="sp-fld"><label>Stato</label><select id="pj-f-stato"></select></div>
+        <div class="sp-fld"><label>Fase</label><select id="pj-f-fase" onchange="pjPctMode()"></select></div>
+        <div class="sp-fld"><label>Stato</label><select id="pj-f-stato" onchange="pjPctMode()"></select></div>
       </div>
       <div class="sp-fld-row">
         <div class="sp-fld"><label>Priorità</label><select id="pj-f-prio"><option value="">— nessuna —</option><option value="alta">Alta</option><option value="media">Media</option><option value="bassa">Bassa</option></select></div>
@@ -1833,10 +1839,11 @@ select.sel{background:var(--bg2);border:1px solid var(--border2);border-radius:7
       </div>
       <div class="sp-fld"><label>Avanzamento</label>
         <div class="sp-pct-input">
-          <input type="range" id="pj-f-pct-rg" min="0" max="100" step="5" value="0" oninput="document.getElementById('pj-f-pct').value=this.value">
-          <input type="number" id="pj-f-pct" min="0" max="100" step="5" value="0" oninput="document.getElementById('pj-f-pct-rg').value=this.value">
+          <input type="range" id="pj-f-pct-rg" min="0" max="100" step="5" value="0" oninput="pjPctTouched(this.value)">
+          <input type="number" id="pj-f-pct" min="0" max="100" step="5" value="0" oninput="pjPctTouched(this.value)">
           <span style="font-size:11px;color:var(--text3)">%</span>
         </div></div>
+      <div id="pj-f-pct-mode" style="font-size:11.5px;color:var(--text3);margin-top:-4px;display:flex;align-items:center;flex-wrap:wrap;gap:4px"></div>
       <div class="sp-fld"><label>Note</label><textarea id="pj-f-note" placeholder="Note libere…"></textarea></div>
       <div id="pj-f-meta" style="font-size:11px;color:var(--text3)"></div>
     </div>
@@ -4034,6 +4041,8 @@ const FASE_COLORS = {Preventivo:'#c0392b',Materiale:'#a78bfa',Intervento:'#f5a62
 var PJ_STATI_DEF = ['Non iniziato','In corso','In attesa','Bloccato','Completato'];
 var PJ = { list:[], loaded:false, view:'kanban', group:'fase', fase:'', prio:'', kpi:'', cliSel:null, collapsed:{}, choices:{fase:FASI.slice(), stato:PJ_STATI_DEF.slice()}, editId:null, charts:{}, dragId:null };
 var _projCurrentView = 'kanban', _projSortKey = 'client', _projSortAsc = true;   // salvati in anyma_prefs
+var _projHide = {fase:[], stato:[], lista:[]};   // colonne nascoste (v202), salvate in anyma_prefs
+var PJ_LCOLS=[['client','Cliente'],['title','Progetto'],['fase','Fase'],['stato','Stato'],['prio','Priorità'],['pct','%'],['startDate','Inizio'],['dueDate','Scadenza'],['ore','Ore']];
 
 function pjListId(){ return decodeURIComponent(getSpProjId()||'').replace(/[{}]/g,''); }
 function spSetStatus(state, msg){
@@ -4045,13 +4054,13 @@ function spParseNotes(notes){
   notes = notes || '';
   var out = {prio:'', pct:0, ore:0, clean:notes};
   var mP = notes.match(/\[!\s*(alta|media|bassa)\s*\]/i); if(mP) out.prio=mP[1].toLowerCase();
-  var mPct = notes.match(/\[%\s*(\d{1,3})\s*\]/); if(mPct) out.pct=Math.min(100,Math.max(0,parseInt(mPct[1])||0));
+  var mPct = notes.match(/\[%\s*(\d{1,3})\s*\]/); out.hasPct=!!mPct; if(mPct) out.pct=Math.min(100,Math.max(0,parseInt(mPct[1])||0));
   var mOre = notes.match(/\[h:\s*([\d.,]+)\s*\]/); if(mOre) out.ore=parseFloat(mOre[1].replace(',','.'))||0;
   out.clean = notes.replace(/\[!\s*(alta|media|bassa)\s*\]/ig,'').replace(/\[%\s*\d{1,3}\s*\]/g,'').replace(/\[h:\s*[\d.,]+\s*\]/g,'').trim();
   return out;
 }
 function spBuildNotes(clean, prio, pct, ore){
-  var tags=[]; if(prio) tags.push('[!'+prio+']'); if(pct) tags.push('[%'+pct+']'); if(ore) tags.push('[h:'+ore+']');
+  var tags=[]; if(prio) tags.push('[!'+prio+']'); if(pct||pct===0&&_pjPctManual) tags.push('[%'+pct+']'); if(ore) tags.push('[h:'+ore+']');
   return (tags.join(' ')+(tags.length&&clean?'\n':'')+(clean||'')).trim();
 }
 // data SharePoint → AAAA-MM-GG nel fuso locale (le date inserite da SharePoint sono a mezzanotte italiana = 23:00 UTC del giorno prima)
@@ -4112,8 +4121,9 @@ async function loadProgetti(){
       var f=i.fields||{}, n=spParseNotes(f.Notes||'');
       return { id:String(i.id), title:f.Description||f.Title||'(senza titolo)', client:f.Client||'', clientId:f.ClientLookupId?parseInt(f.ClientLookupId):null,
         fase:f.Category0||'', stato:f.Progress||'Non iniziato', startDate:pjDate(f.StartDate), dueDate:pjDate(f.DueDate),
-        prio:n.prio, pct:n.pct, ore:n.ore, note:n.clean, notesRaw:f.Notes||'', webUrl:i.webUrl||'', modified:i.lastModifiedDateTime||'' };
+        prio:n.prio, pctMan:(n.hasPct?n.pct:null), pct:0, ore:n.ore, note:n.clean, notesRaw:f.Notes||'', webUrl:i.webUrl||'', modified:i.lastModifiedDateTime||'' };
     });
+    PJ.list.forEach(pjRefreshPct);
     // compatibilità con il resto dell'app
     state.progetti=PJ.list.map(function(p){ return Object.assign({progresso:p.stato}, p); });
     PJ.loaded=true;
@@ -4167,8 +4177,9 @@ function pjRender(){
       return '<button class="pj-chip'+(PJ.fase===f?' on':'')+'" style="--c:'+pjFaseColor(f)+'" onclick="pjSetFase(\''+escHtml(f).replace(/'/g,"\\'")+'\')"><i></i>'+escHtml(f)+' <b>'+n+'</b></button>'; }).join('')
     +'<span class="pj-sep"></span><span class="pj-flbl">Priorità</span>'
     +[['alta','Alta','var(--red)'],['media','Media','var(--amber)'],['bassa','Bassa','var(--text3)']].map(function(x){ return '<button class="pj-chip'+(PJ.prio===x[0]?' on':'')+'" style="--c:'+x[2]+'" onclick="pjSetPrio(\''+x[0]+'\')"><i></i>'+x[1]+'</button>'; }).join('');
-  if(PJ.view==='kanban') fh+='<span class="pj-flbl" style="margin-left:auto">Colonne</span><div class="pj-seg"><button class="'+(PJ.group==='fase'?'on':'')+'" onclick="pjSetGroup(\'fase\')">Fase</button><button class="'+(PJ.group==='stato'?'on':'')+'" onclick="pjSetGroup(\'stato\')">Stato</button></div>';
-  if(PJ.view==='lista') fh+='<label class="pj-flbl" style="margin-left:auto;display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" '+(PJ.groupCli?'checked':'')+' onchange="PJ.groupCli=this.checked;pjRender()"> Raggruppa per cliente</label>';
+  if(PJ.view==='kanban'||PJ.view==='lista') fh+=pjColBtn()+pjPctBtn();
+  if(PJ.view==='kanban') fh+='<span class="pj-flbl">Raggruppa</span><div class="pj-seg"><button class="'+(PJ.group==='fase'?'on':'')+'" onclick="pjSetGroup(\'fase\')">Fase</button><button class="'+(PJ.group==='stato'?'on':'')+'" onclick="pjSetGroup(\'stato\')">Stato</button></div>';
+  if(PJ.view==='lista') fh+='<label class="pj-flbl" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" '+(PJ.groupCli?'checked':'')+' onchange="PJ.groupCli=this.checked;pjRender()"> Raggruppa per cliente</label>';
   if(PJ.fase||PJ.prio||PJ.kpi) fh+='<button class="pj-chip" onclick="PJ.fase=\'\';PJ.prio=\'\';PJ.kpi=\'\';pjRender()">✕ Azzera filtri</button>';
   document.getElementById('pj-filters').innerHTML=fh;
   var body=document.getElementById('pj-body');
@@ -4185,6 +4196,7 @@ function pjCardHtml(p, show){
   if(show!=='stato' && p.fase) badges+='<span class="pj-badge" style="--c:'+pjFaseColor(p.fase)+'">'+escHtml(p.fase)+'</span>';
   if(show!=='fase') badges+='<span class="pj-badge" style="--c:'+pjStatoColor(p.stato)+'">'+escHtml(p.stato||'—')+'</span>';
   if(p.prio) badges+='<span class="pj-badge pj-badge-prio '+p.prio+'">Priorità '+p.prio+'</span>';
+  var dl=pjDelay(p); if(dl) badges+='<span class="pj-badge" style="--c:var(--red)" title="Tempo trascorso '+dl.tempo+'% · avanzamento '+dl.av+'%">In ritardo</span>';
   rows+='<div class="pj-kv"><span>Inizio</span><b>'+(p.startDate?pjShort(p.startDate):'—')+'</b></div>';
   rows+='<div class="pj-kv"><span>Scadenza</span><b class="pj-due '+due+'">'+(p.dueDate?(due==='late'?'⚠ ':'')+pjShort(p.dueDate):'—')+'</b></div>';
   rows+='<div class="pj-kv"><span>Ore</span><b>'+(p.ore?pjFmtH(p.ore):'—')+'</b></div>';
@@ -4193,13 +4205,88 @@ function pjCardHtml(p, show){
     +'<div class="pj-card-t">'+escHtml(p.title)+'</div>'
     +'<div class="pj-card-m">'+badges+'</div>'
     +'<div class="pj-kvs">'+rows+'</div>'
-    +'<div class="pj-pct"><div><span style="width:'+(p.pct||0)+'%"></span></div><em>'+(p.pct||0)+'%</em></div>'
+    +'<div class="pj-pct" title="'+(p.pctMan!=null?'Avanzamento manuale':'Avanzamento automatico da fase')+'"><div><span style="width:'+(p.pct||0)+'%;'+(dl?'background:var(--red)':'')+'"></span></div><em>'+(p.pctMan!=null?'✎ ':'')+(p.pct||0)+'%</em></div>'
     +(p.note?'<div class="pj-card-note">'+escHtml(p.note)+'</div>':'')+'</div>';
 }
+// ── Avanzamento automatico da fase (v203) ──
+// Ogni fase vale una % (modificabile da "% fasi"); stato Completato = 100.
+// Se nelle Note c'è [%NN] il valore è manuale e vince sull'automatico.
+var PJ_FASE_PCT_DEF={Sopralluogo:5,Preventivo:15,Materiale:35,Sviluppo:50,Intervento:70,Spedizione:85,Pagamento:95,Fattura:98};
+var _projFasePct=null;   // personalizzazioni salvate in anyma_prefs (projFasePct)
+function pjFasePct(f){ var m=Object.assign({},PJ_FASE_PCT_DEF,_projFasePct||{}); return m.hasOwnProperty(f)?(+m[f]||0):0; }
+function pjAutoPct(p){ return pjIsDone(p)?100:pjFasePct(p.fase||''); }
+function pjRefreshPct(p){ p.pct = (p.pctMan!=null) ? p.pctMan : pjAutoPct(p); return p; }
+// ritardo: quota di tempo trascorso tra inizio e scadenza contro avanzamento (scarto ≥ 20 punti)
+function pjDelay(p){
+  if(!p.startDate||!p.dueDate||pjIsDone(p)) return null;
+  var s=new Date(p.startDate), d=new Date(p.dueDate), t=new Date(pjToday());
+  if(!(d>s)) return null;
+  var tempo=Math.round(Math.min(1,Math.max(0,(t-s)/(d-s)))*100);
+  return (tempo-(p.pct||0)>=20) ? {tempo:tempo, av:p.pct||0} : null;
+}
+function pjPctBtn(){
+  var custom=_projFasePct&&Object.keys(_projFasePct).length;
+  var html='<div class="pj-colwrap" style="margin-left:0"><button class="pj-chip'+(custom?' on':'')+'" onclick="event.stopPropagation();PJ.pctPop=!PJ.pctPop;PJ.colPop=false;pjRender()">% fasi ▾</button>';
+  if(PJ.pctPop){
+    var fasi=PJ.choices.fase.slice(); PJ.list.forEach(function(p){ if(p.fase&&fasi.indexOf(p.fase)<0) fasi.push(p.fase); });
+    html+='<div class="pj-colpop" onclick="event.stopPropagation()"><div class="pj-flbl" style="margin-bottom:6px">Avanzamento automatico per fase</div>'
+      +fasi.map(function(f,ix){ return '<label class="pj-colrow"><span style="width:10px;height:10px;border-radius:50%;background:'+pjFaseColor(f)+'"></span> '+escHtml(f)
+        +'<input type="number" min="0" max="100" step="5" value="'+pjFasePct(f)+'" data-f="'+escHtml(f)+'" onchange="pjPctSet(this)" style="margin-left:auto;width:62px;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;color:var(--text);padding:3px 6px;font-family:var(--mono);font-size:12px;text-align:right"> %</label>'; }).join('')
+      +'<div style="font-size:11px;color:var(--text3);margin:6px 0 2px;white-space:normal">Stato «Completato» = 100%. I progetti con % manuale non cambiano.</div>'
+      +'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn btn-sm" onclick="_projFasePct=null;pjPctApply()">Valori standard</button></div></div>';
+  }
+  return html+'</div>';
+}
+function pjPctSet(inp){ _projFasePct=_projFasePct||{}; _projFasePct[inp.dataset.f]=Math.min(100,Math.max(0,parseInt(inp.value)||0)); pjPctApply(); }
+function pjPctApply(){ PJ.list.forEach(pjRefreshPct); try{savePrefs();}catch(e){} pjRender(); }
+// pannello: modalità automatica / manuale
+var _pjPctManual=false;
+function pjPctMode(){
+  var el=document.getElementById('pj-f-pct-mode'); if(!el) return;
+  var fase=document.getElementById('pj-f-fase').value, stato=document.getElementById('pj-f-stato').value;
+  var auto=pjAutoPct({fase:fase,stato:stato});
+  if(_pjPctManual){ el.innerHTML='<b style="color:var(--amber)">Manuale</b> · automatico sarebbe '+auto+'% <button type="button" class="btn btn-sm" style="margin-left:6px" onclick="_pjPctManual=false;pjPctMode()">↺ Torna automatico</button>'; }
+  else { document.getElementById('pj-f-pct').value=auto; document.getElementById('pj-f-pct-rg').value=auto;
+    el.innerHTML='<b style="color:var(--green)">Automatico</b> · '+(/complet|chius|fatto/i.test(stato)?'stato completato':'fase '+escHtml(fase||'—'))+' → '+auto+'%'; }
+}
+function pjPctTouched(v){ document.getElementById('pj-f-pct').value=v; document.getElementById('pj-f-pct-rg').value=v; _pjPctManual=true; pjPctMode(); }
+// ── colonne nascoste (v202): Kanban per fase/stato e colonne della Lista ──
+function pjColAll(){
+  if(PJ.view==='lista') return {key:'lista', items:PJ_LCOLS.map(function(c){return [c[0],c[1]];})};
+  var key=PJ.group==='stato'?'stato':'fase', vals=(PJ.choices[key]||[]).slice();
+  PJ.list.forEach(function(p){ var v=p[key]||''; if(vals.indexOf(v)<0) vals.push(v); });
+  return {key:key, items:vals.map(function(v){return [v, v||'Senza fase'];})};
+}
+function pjColBtn(){
+  var a=pjColAll(), h=_projHide[a.key]||[], n=a.items.filter(function(i){return h.indexOf(i[0])>=0;}).length;
+  var html='<div class="pj-colwrap"><button class="pj-chip'+(n?' on':'')+'" onclick="event.stopPropagation();PJ.colPop=!PJ.colPop;PJ.pctPop=false;pjRender()">Colonne'+(n?' <b>'+n+' nascoste</b>':'')+' ▾</button>';
+  if(PJ.colPop){
+    html+='<div class="pj-colpop" onclick="event.stopPropagation()"><div class="pj-flbl" style="margin-bottom:6px">'+(a.key==='lista'?'Colonne della lista':'Colonne del Kanban ('+(a.key==='fase'?'fasi':'stati')+')')+'</div>'
+      +a.items.map(function(i,ix){ var vis=h.indexOf(i[0])<0, lock=(a.key==='lista'&&i[0]==='title');
+        var cnt=a.key==='lista'?'':' <b>'+PJ.list.filter(function(p){return (p[a.key]||'')===i[0];}).length+'</b>';
+        return '<label class="pj-colrow'+(lock?' lock':'')+'"><input type="checkbox" '+(vis?'checked ':'')+(lock?'disabled ':'')+'onchange="pjColToggle('+ix+',this.checked)"> '+escHtml(i[1])+cnt+'</label>'; }).join('')
+      +'<div style="display:flex;gap:6px;margin-top:8px"><button class="btn btn-sm" onclick="pjColAllShow()">Mostra tutte</button>'
+      +(a.key!=='lista'?'<button class="btn btn-sm" onclick="pjColHideEmpty()">Nascondi vuote</button>':'')+'</div></div>';
+  }
+  return html+'</div>';
+}
+function pjColToggle(ix, vis){
+  var a=pjColAll(), v=a.items[ix][0];
+  _projHide[a.key]=(_projHide[a.key]||[]).filter(function(x){return x!==v;});
+  if(!vis) _projHide[a.key].push(v);
+  try{savePrefs();}catch(e){} pjRender();
+}
+function pjColAllShow(){ var a=pjColAll(); _projHide[a.key]=[]; try{savePrefs();}catch(e){} pjRender(); }
+function pjColHideEmpty(){ var a=pjColAll();
+  _projHide[a.key]=a.items.filter(function(i){ return !PJ.list.some(function(p){return (p[a.key]||'')===i[0];}); }).map(function(i){return i[0];});
+  try{savePrefs();}catch(e){} pjRender(); }
+document.addEventListener('click',function(){ if(PJ.colPop||PJ.pctPop){ PJ.colPop=false; PJ.pctPop=false; pjRender(); } });
 function pjRenderKanban(body,list){
   var cols, key, show;
   if(PJ.group==='stato'){ cols=PJ.choices.stato.slice(); list.forEach(function(p){ if(cols.indexOf(p.stato)<0) cols.push(p.stato); }); key='stato'; show='fase'; }
   else { cols=PJ.choices.fase.slice(); list.forEach(function(p){ if(p.fase&&cols.indexOf(p.fase)<0) cols.push(p.fase); }); if(list.some(function(p){return !p.fase;})) cols.push(''); key='fase'; show='stato'; }
+  var hid=_projHide[key]||[]; cols=cols.filter(function(c){ return hid.indexOf(c)<0; });
+  if(!cols.length){ body.innerHTML='<div class="pj-empty">Tutte le colonne sono nascoste. <button class="btn btn-sm" onclick="pjColAllShow()">Mostra tutte</button></div>'; return; }
   var order={alta:0,media:1,bassa:2,'':3};
   body.innerHTML='<div class="pj-kanban">'+cols.map(function(c){
     var items=list.filter(function(p){return (p[key]||'')===c;}).sort(function(a,b){ return (pjIsDone(a)-pjIsDone(b)) || (order[a.prio]-order[b.prio]) || ((a.dueDate||'9')<(b.dueDate||'9')?-1:1); });
@@ -4217,9 +4304,9 @@ async function pjDrop(e){
   e.preventDefault(); var col=e.currentTarget; col.classList.remove('drop');
   var p=PJ.list.find(function(x){return x.id===PJ.dragId;}); PJ.dragId=null; if(!p) return;
   var k=col.dataset.k, v=col.dataset.v; if((p[k]||'')===v) return;
-  var old=p[k]; p[k]=v; pjRender();
+  var old=p[k]; p[k]=v; pjRefreshPct(p); pjRender();
   try{ await pjPatch(p.id, k==='fase'?{Category0:v||null}:{Progress:v}); showToast((k==='fase'?'Fase':'Stato')+': '+(v||'nessuna')); }
-  catch(err){ p[k]=old; pjRender(); showToast('Non salvato: '+err.message); }
+  catch(err){ p[k]=old; pjRefreshPct(p); pjRender(); showToast('Non salvato: '+err.message); }
 }
 async function pjPatch(id, fields){
   var h=await pjHeaders(true); await pjSite(h);
@@ -4227,31 +4314,33 @@ async function pjPatch(id, fields){
   if(!r.ok){ var t=await r.text().catch(function(){return '';}); var m='HTTP '+r.status; try{m=JSON.parse(t).error.message||m;}catch(x){} throw new Error(m); }
 }
 function pjRenderLista(body,list){
-  var C=[['client','Cliente'],['title','Progetto'],['fase','Fase'],['stato','Stato'],['prio','Priorità'],['pct','%'],['startDate','Inizio'],['dueDate','Scadenza'],['ore','Ore']];
+  var C=PJ_LCOLS.filter(function(c){ return c[0]==='title' || (_projHide.lista||[]).indexOf(c[0])<0; }), NC=C.length;
   var k=_projSortKey, dir=_projSortAsc?1:-1, po={alta:0,media:1,bassa:2,'':3};
   var cmp=function(a,b){ var x=a[k], y=b[k];
     if(k==='prio'){x=po[a.prio];y=po[b.prio];} else if(k==='pct'||k==='ore'){x=+x||0;y=+y||0;}
     else if(k==='startDate'||k==='dueDate'){ if(!x&&!y) return 0; if(!x) return 1; if(!y) return -1; }
     else { x=String(x||'').toLowerCase(); y=String(y||'').toLowerCase(); }
     return x<y?-dir:x>y?dir:0; };
-  var row=function(p){ var due=pjDueCls(p);
-    return '<tr onclick="pjOpen(\''+p.id+'\')"><td style="font-weight:600;color:var(--text2)">'+escHtml(p.client||'—')+'</td><td style="color:var(--text);font-weight:500">'+escHtml(p.title)+'</td>'
-      +'<td>'+(p.fase?'<span class="pj-badge" style="--c:'+pjFaseColor(p.fase)+'">'+escHtml(p.fase)+'</span>':'—')+'</td>'
-      +'<td><span class="pj-badge" style="--c:'+pjStatoColor(p.stato)+'">'+escHtml(p.stato)+'</span></td>'
-      +'<td>'+(p.prio?'<span style="display:inline-flex;align-items:center;gap:5px"><span class="pj-prio '+p.prio+'" style="margin:0"></span>'+p.prio+'</span>':'—')+'</td>'
-      +'<td style="min-width:90px">'+(p.pct?'<div class="pj-pct" style="margin:0"><div><span style="width:'+p.pct+'%"></span></div><em>'+p.pct+'%</em></div>':'—')+'</td>'
-      +'<td style="font-family:var(--mono);font-size:11px;color:var(--text3)">'+(p.startDate?fmtDate(p.startDate):'—')+'</td>'
-      +'<td class="pj-due '+due+'" style="font-family:var(--mono);font-size:11px">'+(p.dueDate?fmtDate(p.dueDate):'—')+'</td>'
-      +'<td class="num">'+(p.ore?pjFmtH(p.ore):'—')+'</td></tr>'; };
+  var row=function(p){ var due=pjDueCls(p), td={
+      client:'<td style="font-weight:600;color:var(--text2)">'+escHtml(p.client||'—')+'</td>',
+      title:'<td style="color:var(--text);font-weight:500">'+escHtml(p.title)+'</td>',
+      fase:'<td>'+(p.fase?'<span class="pj-badge" style="--c:'+pjFaseColor(p.fase)+'">'+escHtml(p.fase)+'</span>':'—')+'</td>',
+      stato:'<td><span class="pj-badge" style="--c:'+pjStatoColor(p.stato)+'">'+escHtml(p.stato)+'</span></td>',
+      prio:'<td>'+(p.prio?'<span style="display:inline-flex;align-items:center;gap:5px"><span class="pj-prio '+p.prio+'" style="margin:0"></span>'+p.prio+'</span>':'—')+'</td>',
+      pct:'<td style="min-width:100px">'+(function(){ var dl=pjDelay(p); return '<div class="pj-pct" style="margin:0" title="'+(dl?'In ritardo: tempo '+dl.tempo+'% · avanzamento '+dl.av+'%':(p.pctMan!=null?'Manuale':'Automatico da fase'))+'"><div><span style="width:'+(p.pct||0)+'%;'+(dl?'background:var(--red)':'')+'"></span></div><em>'+(dl?'⚠ ':'')+(p.pctMan!=null?'✎ ':'')+(p.pct||0)+'%</em></div>'; })()+'</td>',
+      startDate:'<td style="font-family:var(--mono);font-size:11px;color:var(--text3)">'+(p.startDate?fmtDate(p.startDate):'—')+'</td>',
+      dueDate:'<td class="pj-due '+due+'" style="font-family:var(--mono);font-size:11px">'+(p.dueDate?fmtDate(p.dueDate):'—')+'</td>',
+      ore:'<td class="num">'+(p.ore?pjFmtH(p.ore):'—')+'</td>'};
+    return '<tr onclick="pjOpen(\''+p.id+'\')">'+C.map(function(c){return td[c[0]];}).join('')+'</tr>'; };
   var html='';
   if(PJ.groupCli){
     var g={}; list.forEach(function(p){ var n=p.client||'— senza cliente —'; (g[n]=g[n]||[]).push(p); });
     Object.keys(g).sort().forEach(function(n){ var c=!!PJ.collapsed[n];
-      html+='<tr class="grp" onclick="PJ.collapsed[\''+escHtml(n).replace(/'/g,"\\'")+'\']='+(!c)+';pjRender()"><td colspan="9">'+(c?'▸':'▾')+' '+escHtml(n)+' · '+g[n].length+'</td></tr>';
+      html+='<tr class="grp" onclick="PJ.collapsed[\''+escHtml(n).replace(/'/g,"\\'")+'\']='+(!c)+';pjRender()"><td colspan="'+NC+'">'+(c?'▸':'▾')+' '+escHtml(n)+' · '+g[n].length+'</td></tr>';
       if(!c) html+=g[n].sort(cmp).map(row).join(''); });
   } else html=list.slice().sort(cmp).map(row).join('');
   body.innerHTML='<div class="pj-tblwrap"><table class="pj-tbl"><thead><tr>'+C.map(function(c){ return '<th class="'+(k===c[0]?'on':'')+'" onclick="pjSort(\''+c[0]+'\')">'+c[1]+(k===c[0]?(_projSortAsc?' ▲':' ▼'):'')+'</th>'; }).join('')
-    +'</tr></thead><tbody>'+(html||'<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:30px">Nessun progetto con questi filtri</td></tr>')+'</tbody></table></div>';
+    +'</tr></thead><tbody>'+(html||'<tr><td colspan="'+NC+'" style="text-align:center;color:var(--text3);padding:30px">Nessun progetto con questi filtri</td></tr>')+'</tbody></table></div>';
 }
 function pjSort(k){ if(_projSortKey===k) _projSortAsc=!_projSortAsc; else { _projSortKey=k; _projSortAsc=true; } try{savePrefs();}catch(e){} pjRender(); }
 function pjRenderClienti(body,list){
@@ -4300,7 +4389,7 @@ async function pjOpen(id){
   PJ.editId = p ? p.id : null;
   if(!_spClienti.length){ try{ var h=await pjHeaders(); await pjSite(h); await pjLoadClienti(h); }catch(e){} }
   document.getElementById('pj-cli-list').innerHTML=_spClienti.map(function(c){ return '<option value="'+escHtml(c.name)+'">'; }).join('');
-  p = p || {title:'',client:'',clientId:null,fase:PJ.fase||PJ.choices.fase[0]||'',stato:PJ.choices.stato[0]||'Non iniziato',startDate:pjToday(),dueDate:'',prio:'',pct:0,ore:0,note:''};
+  p = p || {title:'',client:'',clientId:null,fase:PJ.fase||PJ.choices.fase[0]||'',stato:PJ.choices.stato[0]||'Non iniziato',startDate:pjToday(),dueDate:'',prio:'',pct:0,pctMan:null,ore:0,note:''};
   document.getElementById('pj-p-title').textContent = PJ.editId ? 'Modifica progetto' : 'Nuovo progetto';
   document.getElementById('pj-f-cli').value=p.client||'';
   document.getElementById('pj-f-title').value=p.title||'';
@@ -4311,6 +4400,7 @@ async function pjOpen(id){
   document.getElementById('pj-f-start').value=p.startDate||'';
   document.getElementById('pj-f-due').value=p.dueDate||'';
   document.getElementById('pj-f-pct').value=p.pct||0; document.getElementById('pj-f-pct-rg').value=p.pct||0;
+  _pjPctManual = p.pctMan!=null; pjPctMode();
   document.getElementById('pj-f-note').value=p.note||'';
   document.getElementById('pj-f-meta').textContent = PJ.editId && p.modified ? 'Ultima modifica su SharePoint: '+new Date(p.modified).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'}) : '';
   document.getElementById('pj-btn-del').style.display = PJ.editId ? '' : 'none';
@@ -4334,7 +4424,7 @@ async function pjSave(){
   var start=document.getElementById('pj-f-start').value, due=document.getElementById('pj-f-due').value;
   if(start && due && due<start) return pjErr('La scadenza è prima della data di inizio.');
   var fields={ Title:title, Description:title, ClientLookupId:cli.id, Category0:fase||null, Progress:stato,
-    Notes:spBuildNotes(document.getElementById('pj-f-note').value.trim(), prio, pct, ore),
+    Notes:spBuildNotes(document.getElementById('pj-f-note').value.trim(), prio, _pjPctManual?pct:0, ore),
     StartDate: start ? start+'T12:00:00Z' : null, DueDate: due ? due+'T12:00:00Z' : null };
   var isNew=!PJ.editId;
   if(isNew) Object.keys(fields).forEach(function(k){ if(fields[k]===null) delete fields[k]; });
@@ -6426,6 +6516,8 @@ function savePrefs() {
     projView:     _projCurrentView,
     projSortKey:  _projSortKey,
     projSortAsc:  _projSortAsc,
+    projHide:     _projHide,
+    projFasePct:  _projFasePct,
     // Admin
     admYear:      state.admYear || 'all',
   };
@@ -6470,6 +6562,8 @@ function loadPrefs() {
     if(p.projView){ _projCurrentView = p.projView==='cliente'?'clienti':p.projView; if(['kanban','lista','clienti','grafici'].indexOf(_projCurrentView)<0) _projCurrentView='kanban'; if(typeof PJ!=='undefined') PJ.view=_projCurrentView; }
     if(p.projSortKey) _projSortKey = p.projSortKey;
     if(p.projSortAsc !== undefined) _projSortAsc = p.projSortAsc;
+    if(p.projFasePct && typeof p.projFasePct==='object') _projFasePct = p.projFasePct;
+    if(p.projHide && typeof p.projHide==='object') _projHide = {fase:p.projHide.fase||[], stato:p.projHide.stato||[], lista:p.projHide.lista||[]};
     // Admin
     if(p.admYear) state.admYear = p.admYear;
   } catch(e){}
